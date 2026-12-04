@@ -207,6 +207,7 @@ public class OrderedBuildingGroup extends EntityGroup<Building> {
 
         if (array.size == 0) {
             array.add(b);
+            if (b instanceof LogicBlock.LogicBuild) processors++;
             return 0;
         }
 
