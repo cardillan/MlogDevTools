@@ -98,12 +98,14 @@ public class HudFragment {
     public void build(Group parent) {
         parent.fill(t -> {
             t.name = "marked-variables";
-            t.touchable = Touchable.disabled;
+            t.touchable = Touchable.childrenOnly;
             t.top().left();
 
             panel.margin(6f);
             panel.add(rowsTable).top().left();
             panel.visible = false;
+            panel.touchable = Touchable.childrenOnly;
+            rowsTable.touchable = Touchable.childrenOnly;
 
             t.add(panel).top().left().pad(10f);
             t.update(this::refresh);
@@ -219,10 +221,12 @@ public class HudFragment {
             final int rowIndex = i;
             rowsTable.table(t -> {
                 t.left();
+                t.touchable = Touchable.enabled;
                 t.background(rowIndex % 2 == 0 ? getBgEven() : getBgOdd());
                 t.margin(2f, 4f, 2f, 4f);
 
                 t.table(objectTable -> {
+                    objectTable.touchable = Touchable.disabled;
                     if (entry.icon != null) {
                         objectTable.image(entry.icon).size(iconSize).scaling(Scaling.fit).padRight(4f);
                     }
@@ -244,6 +248,7 @@ public class HudFragment {
                         .padRight(6f)
                         .get();
                 row.name.maxLines(1);
+                row.name.touchable = Touchable.disabled;
 
                 row.value = t.add(new EllipsisLabel(""))
                         .style(Styles.outlineLabel)
@@ -252,6 +257,13 @@ public class HudFragment {
                         .left()
                         .get();
                 row.value.maxLines(1);
+                row.value.touchable = Touchable.disabled;
+
+                t.clicked(() -> {
+                    if (row.object != null && isAlive(row.object)) {
+                        VarsDialog.show(row.object);
+                    }
+                });
             }).growX().left().row();
 
             row.set(entry);
@@ -323,8 +335,10 @@ public class HudFragment {
     private static class Row {
         EllipsisLabel name;
         EllipsisLabel value;
+        Senseable object;
 
         void set(Entry entry) {
+            this.object = entry.object;
             name.setText(entry.name);
             value.setText(entry.value);
             value.setAlignment(VarsDialog.alignment);
