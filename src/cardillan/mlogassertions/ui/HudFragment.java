@@ -1,0 +1,263 @@
+package cardillan.mlogassertions.ui;
+
+import arc.graphics.Color;
+import arc.graphics.g2d.TextureRegion;
+import arc.scene.Group;
+import arc.scene.event.Touchable;
+import arc.scene.ui.layout.Table;
+import arc.struct.Seq;
+import arc.util.Scaling;
+import arc.util.Time;
+import cardillan.mlogassertions.auxiliary.AuxiliaryStore;
+import cardillan.mlogassertions.data.MarkedVariables;
+import cardillan.mlogassertions.data.SnapshotManager;
+import cardillan.mlogassertions.data.ValueType;
+import cardillan.mlogassertions.data.VariableValues;
+import mindustry.Vars;
+import mindustry.gen.Building;
+import mindustry.gen.Tex;
+import mindustry.gen.Unit;
+import mindustry.graphics.Pal;
+import mindustry.logic.LCanvas;
+import mindustry.logic.Senseable;
+import mindustry.ui.Styles;
+import mindustry.world.blocks.logic.LogicBlock.LogicBuild;
+
+import java.util.Comparator;
+
+/**
+ * A HUD fragment shown on the map that displays variables marked in the {@link VarsDialog}.
+ *
+ * <p>Three columns are displayed:
+ * <ul>
+ *     <li>An object id (using {@code Building.id} and {@code Unit.id} according to the object's class)</li>
+ *     <li>Variable name (in the format used by the {@link VarsDialog} class)</li>
+ *     <li>Variable value (in the format used by the {@link VarsDialog} class)</li>
+ * </ul>
+ * </p>
+ */
+public class HudFragment {
+    private static final float iconSize = 20f;
+    private static final float objectWidth = 70f;
+    private static final float compactObjectWidth = 55f;
+    private static final float nameWidth = 140f;
+    private static final float compactNameWidth = 100f;
+    private static final float valueWidth = 220f;
+    private static final float compactValueWidth = 140f;
+
+    private static final Comparator<Entry> entryComparator = (a, b) -> {
+        int result = Integer.compare(typeRank(a.object), typeRank(b.object));
+        if (result != 0) return result;
+        result = Integer.compare(entityId(a.object), entityId(b.object));
+        if (result != 0) return result;
+        return Integer.compare(a.order, b.order);
+    };
+
+    private static HudFragment instance;
+
+    private final Table panel = new Table(Tex.button);
+    private final Table rowsTable = new Table();
+    private final Seq<Entry> entries = new Seq<>();
+    private final Seq<Entry> previous = new Seq<>();
+    private final Seq<Row> rows = new Seq<>();
+
+    private boolean compact;
+    private float counter = Float.MAX_VALUE;
+
+    public static void init() {
+        if (instance != null) return;
+        instance = new HudFragment();
+        instance.build(Vars.ui.hudGroup);
+    }
+
+    public static HudFragment getInstance() {
+        return instance;
+    }
+
+    public void build(Group parent) {
+        parent.fill(t -> {
+            t.name = "marked-variables";
+            t.touchable = Touchable.disabled;
+            t.top().left();
+
+            panel.margin(6f);
+            panel.add(rowsTable).top().left();
+            panel.visible = false;
+
+            t.add(panel).top().left().pad(10f);
+            t.update(this::refresh);
+        });
+    }
+
+    private void refresh() {
+        if ((counter += Time.delta) < VarsDialog.updateFrequency) return;
+        counter = 0f;
+
+        entries.clear();
+        AuxiliaryStore.each(AuxiliaryStore.markedVariables, this::collectEntries);
+        entries.sort(entryComparator);
+
+        boolean nowCompact = LCanvas.isCompact();
+        if (nowCompact != compact) {
+            compact = nowCompact;
+            previous.clear();
+        }
+
+        if (sameStructure(entries, previous)) {
+            for (int i = 0; i < rows.size; i++) {
+                rows.get(i).set(entries.get(i));
+            }
+        } else {
+            rebuild();
+            previous.clear();
+            previous.addAll(entries);
+        }
+
+        panel.visible = !entries.isEmpty() && Vars.ui.hudfrag.shown;
+    }
+
+    private void collectEntries(Senseable object, MarkedVariables marks) {
+        if (marks.keys.isEmpty() || !isAlive(object)) return;
+
+        if (object instanceof LogicBuild build) {
+            if (build.executor == null || build.executor.counter == null) return;
+        }
+
+        VariableValues view = SnapshotManager.liveView(object);
+        if (!view.valid()) return;
+
+        TextureRegion icon = view.icon();
+        int order = 0;
+        for (String key : marks.keys) {
+            int index = findIndex(view, key);
+            if (index >= 0) {
+                String name = view.label(index, VarsDialog.hex).trim();
+                String value = view.formatted(index, VarsDialog.hex, VarsDialog.fullPrecision ? 16 : VarsDialog.significantDigits);
+                if (view.type(index) == ValueType.string) {
+                    value = VarsDialog.escape(value);
+                }
+                entries.add(new Entry(object, key, order, icon, name, value));
+            }
+            order++;
+        }
+    }
+
+    private static boolean sameStructure(Seq<Entry> a, Seq<Entry> b) {
+        if (a.size != b.size) return false;
+        for (int i = 0; i < a.size; i++) {
+            Entry ea = a.get(i);
+            Entry eb = b.get(i);
+            if (ea.object != eb.object || !ea.key.equals(eb.key)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void rebuild() {
+        rowsTable.clear();
+        rows.clear();
+
+        float cellObjectWidth = compact ? compactObjectWidth : objectWidth;
+        float cellNameWidth = compact ? compactNameWidth : nameWidth;
+        float cellValueWidth = compact ? compactValueWidth : valueWidth;
+
+        for (Entry entry : entries) {
+            Row row = new Row();
+            rowsTable.table(t -> {
+                t.left();
+                t.table(objectTable -> {
+                    if (entry.icon != null) {
+                        objectTable.image(entry.icon).size(iconSize).scaling(Scaling.fit).padRight(4f);
+                    }
+                    int id = entityId(entry.object);
+                    if (id >= 0) {
+                        objectTable.add("#" + Integer.toHexString(id))
+                                .style(Styles.outlineLabel)
+                                .color(Color.lightGray)
+                                .minWidth(cellObjectWidth)
+                                .left();
+                    }
+                }).left().padRight(6f);
+
+                row.name = t.add(new EllipsisLabel(""))
+                        .style(Styles.outlineLabel)
+                        .color(Pal.accent)
+                        .width(cellNameWidth)
+                        .left()
+                        .get();
+                row.name.maxLines(1);
+
+                row.value = t.add(new EllipsisLabel(""))
+                        .style(Styles.outlineLabel)
+                        .color(Color.white)
+                        .width(cellValueWidth)
+                        .left()
+                        .get();
+                row.value.maxLines(1);
+            }).left().row();
+
+            row.set(entry);
+            rows.add(row);
+        }
+    }
+
+    private static int findIndex(VariableValues view, String key) {
+        for (int i = 0; i < view.size(); i++) {
+            if (key.equals(view.variableKey(i))) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private static int typeRank(Senseable object) {
+        if (object instanceof Building) return 0;
+        if (object instanceof Unit) return 1;
+        return 2;
+    }
+
+    private static int entityId(Senseable object) {
+        if (object instanceof Building build) return build.id;
+        if (object instanceof Unit unit) return unit.id;
+        return -1;
+    }
+
+    private static boolean isAlive(Senseable object) {
+        if (object instanceof Building build) {
+            return !build.dead() && build.isAdded();
+        } else if (object instanceof Unit unit) {
+            return !unit.dead() && unit.isAdded();
+        }
+        return true;
+    }
+
+    private static class Entry {
+        final Senseable object;
+        final String key;
+        final int order;
+        final TextureRegion icon;
+        final String name;
+        final String value;
+
+        Entry(Senseable object, String key, int order, TextureRegion icon, String name, String value) {
+            this.object = object;
+            this.key = key;
+            this.order = order;
+            this.icon = icon;
+            this.name = name;
+            this.value = value;
+        }
+    }
+
+    private static class Row {
+        EllipsisLabel name;
+        EllipsisLabel value;
+
+        void set(Entry entry) {
+            name.setText(entry.name);
+            value.setText(entry.value);
+            value.setAlignment(VarsDialog.alignment);
+        }
+    }
+}
