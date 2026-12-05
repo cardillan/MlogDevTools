@@ -114,6 +114,12 @@ public class ProcessorVars extends BaseVariableValues {
     }
 
     @Override
+    public String variableKey(int index) {
+        // Variable names are unique within a processor and survive sorting/filtering and snapshots.
+        return view[index].name;
+    }
+
+    @Override
     public boolean isObj(int index) {
         return view[index].isobj;
     }

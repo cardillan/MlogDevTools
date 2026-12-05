@@ -3,6 +3,7 @@ package cardillan.mlogassertions.ui;
 import arc.Core;
 import arc.graphics.Color;
 import arc.input.KeyCode;
+import arc.scene.event.ClickListener;
 import arc.scene.event.InputEvent;
 import arc.scene.event.InputListener;
 import arc.scene.style.TextureRegionDrawable;
@@ -10,12 +11,13 @@ import arc.scene.ui.*;
 import arc.scene.ui.layout.Scl;
 import arc.scene.ui.layout.Table;
 import arc.util.Align;
+import arc.util.Scaling;
 import arc.util.Time;
 import cardillan.mlogassertions.Constants;
 import cardillan.mlogassertions.MlogDevTools;
+import cardillan.mlogassertions.auxiliary.AuxiliaryStore;
 import cardillan.mlogassertions.data.*;
 import mindustry.core.GameState;
-import mindustry.gen.Building;
 import mindustry.gen.Icon;
 import mindustry.gen.Tex;
 import mindustry.graphics.Pal;
@@ -359,12 +361,43 @@ public class VarsDialog extends BaseDialog {
                         Color varColor = Pal.gray;
                         float stub = 8f, mul = 0.5f, pad = 4;
 
+                        String key = view.variableKey(index);
+
                         t.add(new Image(Tex.whiteui, varColor.cpy().mul(mul))).width(stub);
-                        t.stack(new Image(Tex.whiteui, varColor), new Label(() -> view.label(index, hex)) {{
+                        Image nameBackground = new Image(Tex.whiteui, varColor);
+                        Label nameLabel = new Label(() -> view.label(index, hex)) {{
                             setAlignment(Align.center);
                             setColor(Pal.accent);
                             setStyle(Styles.outlineLabel);
-                        }}).padRight(pad);
+                        }};
+                        // Overlaid on the name plate instead of being laid out beside it, so long
+                        // names are unaffected and short ones do not get a wider plate.
+                        Image nameMark = new Image(Icon.zoom, Scaling.none, Align.right) {
+                            @Override
+                            public float getPrefWidth() {
+                                return 0f;
+                            }
+
+                            @Override
+                            public float getPrefHeight() {
+                                return 0f;
+                            }
+                        };
+                        nameMark.setColor(Color.white);
+
+                        var namePlate = t.stack(nameBackground, nameMark, nameLabel).padRight(pad).get();
+                        nameMark.visible(() -> isMarked(view.entity(), key));
+                        namePlate.update(() -> {
+                            boolean marked = isMarked(view.entity(), key);
+                            nameBackground.setColor(marked ? Pal.accentBack : varColor);
+                            nameLabel.setColor(marked ? Color.white : Pal.accent);
+                        });
+                        namePlate.addListener(new ClickListener() {
+                            @Override
+                            public void clicked(InputEvent event, float x, float y) {
+                                AuxiliaryStore.store(view.entity(), AuxiliaryStore.markedVariables, marks -> marks.toggle(key));
+                            }
+                        });
 
                         t.add(new Image(Tex.whiteui, Pal.gray.cpy().mul(mul))).width(stub);
                         EllipsisLabel valueLabel = new EllipsisLabel("");
@@ -452,6 +485,11 @@ public class VarsDialog extends BaseDialog {
         addCloseListener();
     }
 
+    private static boolean isMarked(Senseable entity, String key) {
+        MarkedVariables marks = AuxiliaryStore.get(entity, AuxiliaryStore.markedVariables);
+        return marks != null && marks.isMarked(key);
+    }
+
     private void help(Table t, TextureRegionDrawable icon, String text) {
         help(t, icon, null, text);
     }
@@ -481,6 +519,7 @@ public class VarsDialog extends BaseDialog {
                         ? Core.bundle.get("mlogdevtools.vars.help.mobilenavigation")
                         : Core.bundle.get("mlogdevtools.vars.help.desktopnavigation"));
                 help(t, Icon.filters, Core.bundle.get("mlogdevtools.vars.help.filters"));
+                help(t, Icon.zoom, Core.bundle.get("mlogdevtools.vars.help.mark"));
                 help(t, Icon.edit, Core.bundle.get("mlogdevtools.vars.help.edit"));
                 help(t, Icon2.log, Core.bundle.get("mlogdevtools.vars.help.log"));
                 help(t, Icon.chartBar, Core.bundle.get("mlogdevtools.vars.help.profile"));

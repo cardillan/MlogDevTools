@@ -19,6 +19,16 @@ public interface VariableValues {
 
     int size();
     String label(int index, boolean hex);
+
+    /**
+     * A stable identifier for the variable at the given view index.
+     *
+     * <p>The identifier must not depend on the current view order, on active filters, or on
+     * whether this is a live view or a snapshot. It is used to keep the marks made in the vars
+     * dialog attached to the same variable as the view changes.</p>
+     */
+    String variableKey(int index);
+
     String formatted(int index, boolean hex, int significantDigits);
     String clipboard(int index, boolean hex);
     ValueType type(int index);

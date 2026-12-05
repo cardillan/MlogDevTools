@@ -97,6 +97,14 @@
     }
 
     @Override
+    public String variableKey(int index) {
+        // Accesses and content share the same namespace, so they need distinct prefixes.
+        if (index < accessLabels.length) return "access:" + accesses[index].name(); //NON-NLS
+        Content content = contents[index - accessLabels.length];
+        return "content:" + (content instanceof MappableContent mappable ? mappable.name : content.id); //NON-NLS
+    }
+
+    @Override
     public boolean isObj(int index) {
         return index >= accessLabels.length ? LVar.invalid(entity.sense(contents[index - accessLabels.length]))
                 : entity.senseObject(accesses[index]) != Senseable.noSensed || LVar.invalid(entity.sense(accesses[index]));

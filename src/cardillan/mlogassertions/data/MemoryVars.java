@@ -90,6 +90,12 @@ public class MemoryVars extends BaseVariableValues {
     }
 
     @Override
+    public String variableKey(int index) {
+        // Memory cells are identified by their address, independent of the dec/hex display mode.
+        return Integer.toString(index);
+    }
+
+    @Override
     public boolean isObj(int index) {
         return objectMemory[index] != sentinel;
     }
