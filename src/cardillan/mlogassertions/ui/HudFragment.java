@@ -4,12 +4,15 @@ import arc.graphics.Color;
 import arc.graphics.g2d.TextureRegion;
 import arc.scene.Group;
 import arc.scene.event.Touchable;
+import arc.scene.style.Drawable;
+import arc.scene.style.TextureRegionDrawable;
 import arc.scene.ui.layout.Table;
 import arc.struct.Seq;
 import arc.util.Scaling;
 import arc.util.Time;
 import cardillan.mlogassertions.auxiliary.AuxiliaryStore;
 import cardillan.mlogassertions.data.MarkedVariables;
+import cardillan.mlogassertions.data.MemoryVars;
 import cardillan.mlogassertions.data.SnapshotManager;
 import cardillan.mlogassertions.data.ValueType;
 import cardillan.mlogassertions.data.VariableValues;
@@ -46,6 +49,9 @@ public class HudFragment {
     private static final float valueWidth = 220f;
     private static final float compactValueWidth = 140f;
 
+    private static Drawable bgEven;
+    private static Drawable bgOdd;
+
     private static final Comparator<Entry> entryComparator = (a, b) -> {
         int result = Integer.compare(typeRank(a.object), typeRank(b.object));
         if (result != 0) return result;
@@ -73,6 +79,20 @@ public class HudFragment {
 
     public static HudFragment getInstance() {
         return instance;
+    }
+
+    private static Drawable getBgEven() {
+        if (bgEven == null) {
+            bgEven = ((TextureRegionDrawable) Tex.whiteui).tint(new Color(0.12f, 0.12f, 0.15f, 0.75f));
+        }
+        return bgEven;
+    }
+
+    private static Drawable getBgOdd() {
+        if (bgOdd == null) {
+            bgOdd = ((TextureRegionDrawable) Tex.whiteui).tint(new Color(0.20f, 0.20f, 0.24f, 0.75f));
+        }
+        return bgOdd;
     }
 
     public void build(Group parent) {
@@ -193,10 +213,15 @@ public class HudFragment {
         float cellNameWidth = compact ? compactNameWidth : nameWidth;
         float cellValueWidth = compact ? compactValueWidth : valueWidth;
 
-        for (Entry entry : entries) {
+        for (int i = 0; i < entries.size; i++) {
+            Entry entry = entries.get(i);
             Row row = new Row();
+            final int rowIndex = i;
             rowsTable.table(t -> {
                 t.left();
+                t.background(rowIndex % 2 == 0 ? getBgEven() : getBgOdd());
+                t.margin(2f, 4f, 2f, 4f);
+
                 t.table(objectTable -> {
                     if (entry.icon != null) {
                         objectTable.image(entry.icon).size(iconSize).scaling(Scaling.fit).padRight(4f);
@@ -216,6 +241,7 @@ public class HudFragment {
                         .color(Pal.accent)
                         .width(cellNameWidth)
                         .left()
+                        .padRight(6f)
                         .get();
                 row.name.maxLines(1);
 
@@ -226,7 +252,7 @@ public class HudFragment {
                         .left()
                         .get();
                 row.value.maxLines(1);
-            }).left().row();
+            }).growX().left().row();
 
             row.set(entry);
             rows.add(row);
@@ -234,6 +260,14 @@ public class HudFragment {
     }
 
     private static int findIndex(VariableValues view, String key) {
+        if (view instanceof MemoryVars) {
+            try {
+                int index = Integer.parseInt(key);
+                return index >= 0 && index < view.size() ? index : -1;
+            } catch (NumberFormatException e) {
+                return -1;
+            }
+        }
         for (int i = 0; i < view.size(); i++) {
             if (key.equals(view.variableKey(i))) {
                 return i;
@@ -256,9 +290,9 @@ public class HudFragment {
 
     private static boolean isAlive(Senseable object) {
         if (object instanceof Building build) {
-            return !build.dead() && build.isAdded();
+            return build.isValid();
         } else if (object instanceof Unit unit) {
-            return !unit.dead() && unit.isAdded();
+            return !unit.dead && unit.isAdded();
         }
         return true;
     }
