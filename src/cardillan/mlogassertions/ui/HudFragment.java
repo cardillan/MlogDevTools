@@ -2,10 +2,15 @@ package cardillan.mlogassertions.ui;
 
 import arc.graphics.Color;
 import arc.graphics.g2d.TextureRegion;
+import arc.input.KeyCode;
+import arc.math.Mathf;
 import arc.scene.Group;
+import arc.scene.event.InputEvent;
+import arc.scene.event.InputListener;
 import arc.scene.event.Touchable;
 import arc.scene.style.Drawable;
 import arc.scene.style.TextureRegionDrawable;
+import arc.scene.ui.Image;
 import arc.scene.ui.layout.Table;
 import arc.struct.Seq;
 import arc.util.Scaling;
@@ -18,6 +23,7 @@ import cardillan.mlogassertions.data.ValueType;
 import cardillan.mlogassertions.data.VariableValues;
 import mindustry.Vars;
 import mindustry.gen.Building;
+import mindustry.gen.Icon;
 import mindustry.gen.Tex;
 import mindustry.gen.Unit;
 import mindustry.graphics.Pal;
@@ -69,6 +75,7 @@ public class HudFragment {
     private final Seq<Row> rows = new Seq<>();
 
     private boolean compact;
+    private boolean dragging;
     private float counter = Float.MAX_VALUE;
 
     public static void init() {
@@ -96,20 +103,87 @@ public class HudFragment {
     }
 
     public void build(Group parent) {
+        Table dragBand = new Table();
+        dragBand.touchable = Touchable.enabled;
+        dragBand.background(((TextureRegionDrawable) Tex.whiteui).tint(new Color(0.20f, 0.20f, 0.24f, 0.8f)));
+
+        Image dragIcon = new Image(Icon.moveSmall);
+        dragIcon.setScaling(Scaling.fit);
+        dragIcon.setColor(Pal.gray);
+        dragBand.add(dragIcon).size(12f).center();
+
+        dragBand.addListener(new InputListener() {
+            private int dragPointer = -1;
+            private float lastStageX;
+            private float lastStageY;
+
+            @Override
+            public boolean touchDown(InputEvent event, float x, float y, int pointer, KeyCode button) {
+                if (dragPointer != -1) return false;
+                dragPointer = pointer;
+                lastStageX = event.stageX;
+                lastStageY = event.stageY;
+                dragging = true;
+                return true;
+            }
+
+            @Override
+            public void touchDragged(InputEvent event, float x, float y, int pointer) {
+                if (pointer != dragPointer) return;
+                float dx = event.stageX - lastStageX;
+                float dy = event.stageY - lastStageY;
+                lastStageX = event.stageX;
+                lastStageY = event.stageY;
+                panel.translation.add(dx, dy);
+                clampBounds();
+            }
+
+            @Override
+            public void touchUp(InputEvent event, float x, float y, int pointer, KeyCode button) {
+                if (pointer == dragPointer) {
+                    dragPointer = -1;
+                    dragging = false;
+                }
+            }
+        });
+
+        dragBand.update(() -> {
+            if (dragging) {
+                dragIcon.setColor(Pal.accent);
+            } else if (dragBand.hasMouse()) {
+                dragIcon.setColor(Color.white);
+            } else {
+                dragIcon.setColor(Pal.gray);
+            }
+        });
+
         parent.fill(t -> {
             t.name = "marked-variables";
             t.touchable = Touchable.childrenOnly;
             t.top().left();
 
             panel.margin(6f);
+            panel.add(dragBand).growY().width(14f).padRight(4f);
             panel.add(rowsTable).top().left();
             panel.visible = false;
-            panel.touchable = Touchable.childrenOnly;
+            panel.touchable = Touchable.enabled;
             rowsTable.touchable = Touchable.childrenOnly;
 
             t.add(panel).top().left().pad(10f);
             t.update(this::refresh);
         });
+    }
+
+    private void clampBounds() {
+        if (panel.getScene() == null || panel.getWidth() <= 0 || panel.getHeight() <= 0) return;
+        float stageW = panel.getScene().getWidth();
+        float stageH = panel.getScene().getHeight();
+        float minX = -panel.x;
+        float maxX = Math.max(minX, stageW - panel.x - panel.getWidth());
+        float minY = -panel.y;
+        float maxY = Math.max(minY, stageH - panel.y - panel.getHeight());
+        panel.translation.x = Mathf.clamp(panel.translation.x, minX, maxX);
+        panel.translation.y = Mathf.clamp(panel.translation.y, minY, maxY);
     }
 
     private void refresh() {
@@ -155,6 +229,9 @@ public class HudFragment {
         previous.addAll(entries);
 
         panel.visible = !entries.isEmpty() && Vars.ui.hudfrag.shown;
+        if (panel.visible) {
+            clampBounds();
+        }
     }
 
     private static Entry findPrevious(Seq<Entry> previous, Senseable object, String key) {
