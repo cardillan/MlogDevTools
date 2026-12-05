@@ -58,12 +58,12 @@ public class VarsDialog extends BaseDialog {
     boolean wasPortrait, compact, paused;
     int rows, cols;
 
-    public static void show(Building build) {
+    public static void show(Senseable build) {
         new VarsDialog(build).show();
     }
 
-    public VarsDialog(Building entity) {
-        this(Snapshots.forBuild(entity));
+    public VarsDialog(Senseable entity) {
+        this(Snapshots.forEntity(entity));
     }
 
     private VarsDialog(Snapshots snapshots) {
@@ -142,7 +142,7 @@ public class VarsDialog extends BaseDialog {
         if (snapshots.view() instanceof Snapshot snapshot) {
             if (snapshot.writeTo(snapshots.liveData())) {
                 ui.showInfo(Core.bundle.get("mlogdevtools.vars.restored"));
-                setup(Snapshots.forBuild(snapshot.entity()));
+                setup(Snapshots.forEntity(snapshot.entity()));
                 return;
             }
         }
@@ -268,7 +268,7 @@ public class VarsDialog extends BaseDialog {
 
             // Select a snapshot from the current block's list of snapshots
             t.button(Icon.folderOpen, style,
-                            () -> new SnapshotsDialog(VarsDialog.this, snapshots.group() ? Snapshots.forBuild(entity) : snapshots).show())
+                            () -> new SnapshotsDialog(VarsDialog.this, snapshots.group() ? Snapshots.forEntity(entity) : snapshots).show())
                     .get().setDisabled(() -> !SnapshotManager.hasSnapshots(entity));
 
             // Select a snapshot from a group snapshot

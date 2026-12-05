@@ -32,7 +32,7 @@ interface Snapshots {
 
     Seq<Snapshot> list();
 
-    static Snapshots forBuild(final Senseable entity) {
+    static Snapshots forEntity(final Senseable entity) {
         return new Snapshots() {
             static final int OBSOLETE = -2;
             static final int LIVE = -1;

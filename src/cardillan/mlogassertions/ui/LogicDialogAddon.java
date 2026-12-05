@@ -2,23 +2,32 @@ package cardillan.mlogassertions.ui;
 
 import arc.Core;
 import arc.Events;
+import arc.input.GestureDetector;
+import arc.input.GestureDetector.GestureListener;
+import arc.input.InputProcessor;
+import arc.input.KeyBind;
+import arc.input.KeyCode;
+import arc.math.geom.Vec2;
 import arc.scene.Element;
 import arc.scene.event.ResizeListener;
 import arc.scene.event.VisibilityListener;
 import arc.scene.ui.TextButton;
 import arc.scene.ui.layout.Cell;
 import arc.scene.ui.layout.Table;
+import cardillan.mlogassertions.Constants;
 import cardillan.mlogassertions.MlogDevTools;
 import mindustry.Vars;
 import mindustry.core.GameState;
-import mindustry.game.EventType;
+import mindustry.entities.Units;
 import mindustry.game.EventType.Trigger;
 import mindustry.gen.Building;
 import mindustry.gen.Icon;
+import mindustry.gen.Unit;
 import mindustry.logic.GlobalVarsDialog;
 import mindustry.logic.LExecutor;
 import mindustry.logic.LogicDialog;
 import mindustry.ui.dialogs.BaseDialog;
+import mindustry.world.Tile;
 import mindustry.world.blocks.logic.LogicBlock;
 
 import java.lang.reflect.Field;
@@ -28,8 +37,6 @@ import static mindustry.Vars.net;
 import static mindustry.Vars.state;
 
 public class LogicDialogAddon {
-    public static int tripleTapSpeed = 500;
-
     public static Field executorField;
     public static Field wasPausedField;
     public static GlobalVarsDialog globalsDialog;
@@ -63,13 +70,12 @@ public class LogicDialogAddon {
     static final ResizeListener resizedListener = new ResizeListener() {
         @Override
         public void resized() {
-            if(Vars.ui != null && Vars.ui.logic != null && Vars.ui.logic.isShown()) setupLogicDialog();
+            if (Vars.ui != null && Vars.ui.logic != null && Vars.ui.logic.isShown()) setupLogicDialog();
         }
     };
 
-    static int tapCount = 0;
-    static long timeTapped1, timeTapped2;
-    static Building lastTappedBuild;
+    private static GestureDetector gestureDetector;
+    private static KeyBind showVarsScreen;
 
     public static void init() {
         try {
@@ -92,34 +98,29 @@ public class LogicDialogAddon {
             MlogDevTools.err("Cannot access LogicDialog.globalsDialog", e);
         }
 
-        Events.on(EventType.TapEvent.class, e -> {
-            if (tripleTapSpeed <= 0 || e.tile.build != null  && !e.tile.build.displayable()) return;
+        showVarsScreen = KeyBind.add(s("mlogdevtools-show-vars-screen"), KeyCode.s, s("mlogdevtools"));
 
-            if (lastTappedBuild != e.tile.build ||  e.tile.build == null) {
-                lastTappedBuild = e.tile.build;
-                timeTapped1 = timeTapped2 = System.currentTimeMillis();
-                tapCount = 1;
-            } else if (timeTapped1 >= System.currentTimeMillis() - tripleTapSpeed) {
-                if (tapCount >= 2) {
-                    Building build = lastTappedBuild;
-                    Core.app.post(() -> VarsDialog.show(build));
-                    lastTappedBuild = null;
-                } else {
-                    tapCount++;
-                    timeTapped1 = timeTapped2;
-                    timeTapped2 = System.currentTimeMillis();
+        GestureListener listener = new GestureListener() {
+            @Override
+            public boolean tap(float x, float y, int count, KeyCode button) {
+                return count == 3 && openVarsAtCoordinates(x, y);
+            }
+        };
+
+        float tapCountInterval = Core.settings.getInt(Constants.tripleTapSpeed, 500) / 1000f;
+        gestureDetector = new GestureDetector(20, tapCountInterval, 0.45f, 0.15f, listener);
+        Core.input.addProcessor(gestureDetector);
+
+        Core.input.addProcessor(new InputProcessor() {
+            @Override
+            public boolean keyDown(KeyCode keycode) {
+                if (keycode == showVarsScreen.value.key) {
+                    Vec2 mouse = Core.input.mouse();
+                    return openVarsAtCoordinates(mouse.x, mouse.y);
                 }
-            } else if (timeTapped2 >= System.currentTimeMillis() - 1000) {
-                // The previous tap is still valid
-                timeTapped1 = timeTapped2;
-                timeTapped2 = System.currentTimeMillis();
-                tapCount = 2;
-            } else {
-                timeTapped1 = timeTapped2 = System.currentTimeMillis();
-                tapCount = 1;
+                return false;
             }
         });
-
 
         // Follow Vars.ui.logic instead of binding to the instance that exists right now: another
         // mod may install its own LogicDialog subclass one frame after ClientLoadEvent.
@@ -128,6 +129,39 @@ public class LogicDialogAddon {
         // Cheap per-frame identity check (one field read) so a replaced dialog is patched on the
         // next frame, including when the replacement happens while the editor is already open.
         Events.run(Trigger.update, LogicDialogAddon::watchDialog);
+    }
+
+    private static boolean openVarsAtCoordinates(float x, float y) {
+        if (Core.scene.hasMouse(x, y)) return false;
+
+        Vec2 world = Core.input.mouseWorld(x, y);
+
+        Unit unit = Units.closest(
+                Vars.player.team(),
+                world.x, world.y,
+                2f,
+                u -> !u.dead
+        );
+
+        if (unit != null) {
+            Core.app.post(() -> VarsDialog.show(unit));
+            return true;
+        }
+
+        Tile tile = Vars.world.tileWorld(world.x, world.y);
+        if (tile != null && tile.build != null) {
+            Building building = tile.build;
+
+            if (building.team == Vars.player.team()) {
+                Core.app.post(() -> VarsDialog.show(building));
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static void setTripleTapSpeed(int tripleTapSpeed) {
+        if (gestureDetector != null) gestureDetector.setTapCountInterval(tripleTapSpeed / 1000f);
     }
 
     /**

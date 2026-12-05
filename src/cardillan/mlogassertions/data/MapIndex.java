@@ -6,6 +6,7 @@ import arc.struct.ObjectSet;
 import arc.struct.Seq;
 import cardillan.mlogassertions.Constants;
 import cardillan.mlogassertions.MlogDevTools;
+import cardillan.mlogassertions.ui.MapIndicators;
 import mindustry.Vars;
 import mindustry.core.GameState;
 import mindustry.entities.EntityGroup;
@@ -18,8 +19,8 @@ import mindustry.world.blocks.logic.MemoryBlock.MemoryBuild;
 
 public class MapIndex {
     // Keeps a current list of all processors and memory blocks on the map
-    public static final Seq<LogicBuild> processors = new Seq<>();
-    public static final Seq<MemoryBuild> memories = new Seq<>();
+    public static final Seq<LogicBuild> processors = new Seq<>(false, 16, LogicBuild.class);
+    public static final Seq<MemoryBuild> memories = new Seq<>(false, 16, MemoryBuild.class);
 
     private static OrderedBuildingGroup orderedBuild;
     private static Building lastBuilding = null;
@@ -64,20 +65,26 @@ public class MapIndex {
             if (e.breaking) {
                 if (e.tile.build instanceof ConstructBlock.ConstructBuild c && c.prevBuild != null) {
                     c.prevBuild.each(b -> {
-                        if (b instanceof MemoryBuild build) {
+                        if (b instanceof LogicBuild build) {
+                            processors.remove(build);
+                        } else if (b instanceof MemoryBuild build) {
                             memories.remove(build);
                         }
                     });
+                } else if (e.tile.build instanceof LogicBuild build) {
+                    processors.remove(build);
                 } else if (e.tile.build instanceof MemoryBuild build) {
                     memories.remove(build);
                 }
+            } else if (e.tile.build instanceof LogicBuild build) {
+                processors.add(build);
             } else if (e.tile.build instanceof MemoryBuild build) {
                 memories.add(build);
             }
         });
 
         Events.run(EventType.Trigger.update, () -> {
-            if (!Groups.build.isEmpty()) {
+            if (MapIndicators.showUpdateOrder && !Groups.build.isEmpty()) {
                 if (Groups.build == orderedBuild) {
                     if (orderedBuild.processorsUpdated()) updateProcessorIndex();
                 } else if (lastSize != Groups.build.size() || lastBuilding != Groups.build.index(lastSize - 1)) {

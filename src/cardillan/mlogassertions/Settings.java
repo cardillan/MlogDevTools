@@ -1,8 +1,11 @@
 package cardillan.mlogassertions;
 
 import arc.Core;
+import arc.Events;
 import arc.func.Intc;
 import arc.graphics.Color;
+import arc.input.KeyBind;
+import arc.input.KeyCode;
 import arc.scene.event.Touchable;
 import arc.scene.ui.Label;
 import arc.scene.ui.Slider;
@@ -20,7 +23,10 @@ import cardillan.mlogassertions.ui.LogicDialogAddon;
 import cardillan.mlogassertions.ui.MapIndicators;
 import cardillan.mlogassertions.ui.VarsDialog;
 import mindustry.Vars;
+import mindustry.core.GameState;
+import mindustry.game.EventType;
 import mindustry.gen.Icon;
+import mindustry.input.Binding;
 import mindustry.logic.LExecutor;
 import mindustry.ui.Styles;
 import mindustry.ui.dialogs.SettingsMenuDialog.SettingsTable;
@@ -30,19 +36,27 @@ import org.jetbrains.annotations.NonNls;
 
 import java.lang.reflect.Modifier;
 
+import static arc.Core.scene;
 import static arc.Core.settings;
+import static cardillan.mlogassertions.MlogDevTools.s;
+import static mindustry.Vars.*;
+import static mindustry.Vars.state;
 
 public class Settings {
     public static final String SETTING = "setting.";
 
+    private static KeyBind keybindUpdateOrder;
+
     public static void init() {
+        keybindUpdateOrder = KeyBind.add(s("mlogdevtools-update-order"), KeyCode.o, s("mlogdevtools"));
+
         Vars.ui.settings.addCategory(Core.bundle.get("mlogdevtools.mod.name"), Icon.wrench, t -> {
             category(t, "category-user-interface");
 
             t.sliderPref(Constants.tripleTapSpeed, 500, 0, 3000, 50,
                     i -> i == 0 ? bundle(Constants.tripleTapSpeed, "disabled") :
                             format(Constants.tripleTapSpeed, "delay", i),
-                    i -> LogicDialogAddon.tripleTapSpeed = i);
+                    LogicDialogAddon::setTripleTapSpeed);
 
             t.checkPref(Constants.overrideConfigMenu, true, BuildConfiguration::setActive);
 
@@ -157,6 +171,13 @@ public class Settings {
 
         Instrumentation.stopProfilingOnStop = Core.settings.getBool(Constants.stopProfilerOnStop, true);
         InstrumentationEngine.syntaxHighlighting = Core.settings.getBool(Constants.syntaxHighlighting, true);
+
+        Events.run(EventType.Trigger.update, () -> {
+            if (Core.input.keyTap(keybindUpdateOrder) && !scene.hasDialog() && !scene.hasKeyboard() && (state.is(GameState.State.paused) || state.is(GameState.State.playing))) {
+                MapIndicators.showUpdateOrder = !MapIndicators.showUpdateOrder;
+                Core.settings.put(Constants.showUpdateOrder, MapIndicators.showUpdateOrder);
+            }
+        });
     }
 
     private static String bundle(@NonNls String key) {
