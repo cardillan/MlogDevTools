@@ -24,6 +24,7 @@ import mindustry.ui.Styles;
 import mindustry.world.blocks.logic.LogicBlock.LogicBuild;
 
 import java.util.Comparator;
+import java.util.Objects;
 
 /**
  * A HUD fragment shown on the map that displays variables marked in the {@link VarsDialog}.
@@ -97,23 +98,51 @@ public class HudFragment {
         AuxiliaryStore.each(AuxiliaryStore.markedVariables, this::collectEntries);
         entries.sort(entryComparator);
 
-        boolean nowCompact = LCanvas.isCompact();
-        if (nowCompact != compact) {
-            compact = nowCompact;
-            previous.clear();
+        boolean paused = Vars.state.isPaused();
+        for (int i = 0; i < entries.size; i++) {
+            Entry entry = entries.get(i);
+            Entry prev = findPrevious(previous, entry.object, entry.key);
+            if (prev != null) {
+                boolean changed = !Objects.equals(entry.objval, prev.objval)
+                        || Double.compare(entry.numval, prev.numval) != 0;
+                if (changed) {
+                    entry.updated = true;
+                } else if (!paused) {
+                    entry.updated = false;
+                } else {
+                    entry.updated = prev.updated;
+                }
+            } else {
+                entry.updated = false;
+            }
         }
 
-        if (sameStructure(entries, previous)) {
+        boolean nowCompact = LCanvas.isCompact();
+        boolean compactChanged = nowCompact != compact;
+        compact = nowCompact;
+
+        if (!compactChanged && sameStructure(entries, previous)) {
             for (int i = 0; i < rows.size; i++) {
                 rows.get(i).set(entries.get(i));
             }
         } else {
             rebuild();
-            previous.clear();
-            previous.addAll(entries);
         }
 
+        previous.clear();
+        previous.addAll(entries);
+
         panel.visible = !entries.isEmpty() && Vars.ui.hudfrag.shown;
+    }
+
+    private static Entry findPrevious(Seq<Entry> previous, Senseable object, String key) {
+        for (int i = 0; i < previous.size; i++) {
+            Entry e = previous.get(i);
+            if (e.object == object && e.key.equals(key)) {
+                return e;
+            }
+        }
+        return null;
     }
 
     private void collectEntries(Senseable object, MarkedVariables marks) {
@@ -136,7 +165,9 @@ public class HudFragment {
                 if (view.type(index) == ValueType.string) {
                     value = VarsDialog.escape(value);
                 }
-                entries.add(new Entry(object, key, order, icon, name, value));
+                Object objval = view.obj(index);
+                double numval = view.num(index);
+                entries.add(new Entry(object, key, order, icon, name, value, objval, numval));
             }
             order++;
         }
@@ -239,14 +270,19 @@ public class HudFragment {
         final TextureRegion icon;
         final String name;
         final String value;
+        final Object objval;
+        final double numval;
+        boolean updated;
 
-        Entry(Senseable object, String key, int order, TextureRegion icon, String name, String value) {
+        Entry(Senseable object, String key, int order, TextureRegion icon, String name, String value, Object objval, double numval) {
             this.object = object;
             this.key = key;
             this.order = order;
             this.icon = icon;
             this.name = name;
             this.value = value;
+            this.objval = objval;
+            this.numval = numval;
         }
     }
 
@@ -258,6 +294,7 @@ public class HudFragment {
             name.setText(entry.name);
             value.setText(entry.value);
             value.setAlignment(VarsDialog.alignment);
+            value.setColor(entry.updated ? Pal.accent : Color.white);
         }
     }
 }
