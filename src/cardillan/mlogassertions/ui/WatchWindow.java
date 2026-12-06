@@ -48,7 +48,7 @@ import java.util.Objects;
  * </ul>
  * </p>
  */
-public class HudFragment {
+public class WatchWindow {
     private static final float iconSize = 20f;
     private static final float objectWidth = 70f;
     private static final float compactObjectWidth = 55f;
@@ -68,7 +68,7 @@ public class HudFragment {
         return Integer.compare(a.order, b.order);
     };
 
-    private static HudFragment instance;
+    private static WatchWindow instance;
 
     private final Table panel = new Table(Tex.button);
     private final Table rowsTable = new Table();
@@ -83,7 +83,7 @@ public class HudFragment {
 
     public static void init() {
         if (instance != null) return;
-        instance = new HudFragment();
+        instance = new WatchWindow();
         instance.build(Vars.ui.hudGroup);
 
         Events.on(EventType.ResetEvent.class, e -> {
@@ -91,7 +91,7 @@ public class HudFragment {
         });
     }
 
-    public static HudFragment getInstance() {
+    public static WatchWindow getInstance() {
         return instance;
     }
 

@@ -10,7 +10,7 @@ import cardillan.mlogassertions.logic.AssertLogic;
 import cardillan.mlogassertions.logic.InstrumentationEngine;
 import cardillan.mlogassertions.logic.ParseErrorHandler;
 import cardillan.mlogassertions.ui.BuildConfiguration;
-import cardillan.mlogassertions.ui.HudFragment;
+import cardillan.mlogassertions.ui.WatchWindow;
 import cardillan.mlogassertions.ui.LogicDialogAddon;
 import cardillan.mlogassertions.ui.MapIndicators;
 import mindustry.Vars;
@@ -43,7 +43,7 @@ public class MlogDevTools extends Mod {
             MapIndicators.init();
             LogicDialogAddon.init();
             BuildConfiguration.init();
-            HudFragment.init();
+            WatchWindow.init();
         });
     }
 

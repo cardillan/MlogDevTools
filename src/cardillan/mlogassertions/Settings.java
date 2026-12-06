@@ -21,13 +21,12 @@ import cardillan.mlogassertions.logic.ParseErrorHandler;
 import cardillan.mlogassertions.ui.BuildConfiguration;
 import cardillan.mlogassertions.ui.LogicDialogAddon;
 import cardillan.mlogassertions.ui.MapIndicators;
-import cardillan.mlogassertions.ui.HudFragment;
+import cardillan.mlogassertions.ui.WatchWindow;
 import cardillan.mlogassertions.ui.VarsDialog;
 import mindustry.Vars;
 import mindustry.core.GameState;
 import mindustry.game.EventType;
 import mindustry.gen.Icon;
-import mindustry.input.Binding;
 import mindustry.logic.LExecutor;
 import mindustry.ui.Styles;
 import mindustry.ui.dialogs.SettingsMenuDialog.SettingsTable;
@@ -40,7 +39,6 @@ import java.lang.reflect.Modifier;
 import static arc.Core.scene;
 import static arc.Core.settings;
 import static cardillan.mlogassertions.MlogDevTools.s;
-import static mindustry.Vars.*;
 import static mindustry.Vars.state;
 
 public class Settings {
@@ -181,7 +179,7 @@ public class Settings {
                 Core.settings.put(Constants.showUpdateOrder, MapIndicators.showUpdateOrder);
             }
             if (Core.input.keyTap(keybindToggleHud) && !scene.hasDialog() && !scene.hasKeyboard() && (state.is(GameState.State.paused) || state.is(GameState.State.playing))) {
-                HudFragment.toggle();
+                WatchWindow.toggle();
             }
         });
     }

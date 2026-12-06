@@ -397,7 +397,7 @@ public class VarsDialog extends BaseDialog {
                             public void clicked(InputEvent event, float x, float y) {
                                 AuxiliaryStore.store(view.entity(), AuxiliaryStore.markedVariables, marks -> {
                                     if (marks.toggle(key)) {
-                                        HudFragment.onVariableMarked();
+                                        WatchWindow.onVariableMarked();
                                     }
                                 });
                             }
