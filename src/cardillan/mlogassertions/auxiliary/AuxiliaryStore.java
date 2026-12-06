@@ -12,7 +12,7 @@ import cardillan.mlogassertions.Constants;
 import cardillan.mlogassertions.MlogDevTools;
 import cardillan.mlogassertions.data.LogMessages;
 import cardillan.mlogassertions.data.LogMessages.LoggingData;
-import cardillan.mlogassertions.data.MarkedVariables;
+import cardillan.mlogassertions.data.WatchVariables;
 import cardillan.mlogassertions.data.SnapshotManager.SnapshotRecord;
 import cardillan.mlogassertions.logic.Instrumentation;
 import cardillan.mlogassertions.ui.MapIndicators.IndicatorData;
@@ -58,6 +58,13 @@ public class AuxiliaryStore {
                 reset(e.tile);
             }
         });
+    }
+
+    public static <T extends AuxiliaryData> boolean exist(Key<T> key) {
+        for (AuxiliaryStore store : auxiliaryStore.values()) {
+            if (store.get(key) != null) return true;
+        }
+        return false;
     }
 
     public static <T extends AuxiliaryData> void clear(Key<T> key) {
@@ -140,7 +147,7 @@ public class AuxiliaryStore {
     public static final Key<IndicatorData> indicatorData = new Key<>(IndicatorData::new);
     public static final Key<Instrumentation> instrumentation = new Key<>(Instrumentation::new);
     public static final Key<LoggingData> loggingData = new Key<>(LoggingData::new);
-    public static final Key<MarkedVariables> markedVariables = new Key<>(MarkedVariables::new);
+    public static final Key<WatchVariables> watchVariables = new Key<>(WatchVariables::new);
     public static final Key<SnapshotRecord> snapshotRecord = new Key<>(SnapshotRecord::new);
 
     // Private instance data

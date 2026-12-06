@@ -19,7 +19,7 @@ import arc.util.Scaling;
 import arc.util.Time;
 import cardillan.mlogassertions.Constants;
 import cardillan.mlogassertions.auxiliary.AuxiliaryStore;
-import cardillan.mlogassertions.data.MarkedVariables;
+import cardillan.mlogassertions.data.WatchVariables;
 import cardillan.mlogassertions.data.MemoryVars;
 import cardillan.mlogassertions.data.SnapshotManager;
 import cardillan.mlogassertions.data.ValueType;
@@ -66,7 +66,7 @@ public class WatchWindow {
     private static final Comparator<Entry> entryComparator = (a, b) -> {
         int result = Integer.compare(typeRank(a.object), typeRank(b.object));
         if (result != 0) return result;
-        result = Integer.compare(entityId(a.object), entityId(b.object));
+        result = Integer.compare(entityId(a), entityId(b));
         if (result != 0) return result;
         return Integer.compare(a.order, b.order);
     };
@@ -273,7 +273,7 @@ public class WatchWindow {
         counter = 0f;
 
         entries.clear();
-        AuxiliaryStore.each(AuxiliaryStore.markedVariables, this::collectEntries);
+        AuxiliaryStore.each(AuxiliaryStore.watchVariables, this::collectEntries);
         entries.sort(entryComparator);
 
         boolean paused = Vars.state.isPaused();
@@ -323,8 +323,8 @@ public class WatchWindow {
         return null;
     }
 
-    private void collectEntries(Senseable object, MarkedVariables marks) {
-        if (marks.keys.isEmpty() || !isAlive(object)) return;
+    private void collectEntries(Senseable object, WatchVariables watchVariables) {
+        if (watchVariables.keys.isEmpty() || !isAlive(object)) return;
 
         if (object instanceof LogicBuild build) {
             if (build.executor == null || build.executor.counter == null) return;
@@ -335,7 +335,7 @@ public class WatchWindow {
 
         TextureRegion icon = view.icon();
         int order = 0;
-        for (String key : marks.keys) {
+        for (String key : watchVariables.keys) {
             int index = findIndex(view, key);
             if (index >= 0) {
                 String name = view.label(index, VarsDialog.hex).trim();
@@ -345,7 +345,7 @@ public class WatchWindow {
                 }
                 Object objval = view.obj(index);
                 double numval = view.num(index);
-                entries.add(new Entry(object, key, order, icon, name, value, objval, numval));
+                entries.add(new Entry(watchVariables.index, object, key, order, icon, name, value, objval, numval));
             }
             order++;
         }
@@ -386,7 +386,7 @@ public class WatchWindow {
                     if (entry.icon != null) {
                         objectTable.image(entry.icon).size(iconSize).scaling(Scaling.fit).padRight(4f);
                     }
-                    int id = entityId(entry.object);
+                    int id = entityId(entry);
                     if (id >= 0) {
                         objectTable.add("#" + Integer.toHexString(id))
                                 .style(Styles.outlineLabel)
@@ -450,10 +450,8 @@ public class WatchWindow {
         return 2;
     }
 
-    private static int entityId(Senseable object) {
-        if (object instanceof Building build) return build.id;
-        if (object instanceof Unit unit) return unit.id;
-        return -1;
+    private static int entityId(Entry entry) {
+        return entry.watchIndex;
     }
 
     private static boolean isAlive(Senseable object) {
@@ -466,6 +464,7 @@ public class WatchWindow {
     }
 
     private static class Entry {
+        final int watchIndex;
         final Senseable object;
         final String key;
         final int order;
@@ -476,7 +475,8 @@ public class WatchWindow {
         final double numval;
         boolean updated;
 
-        Entry(Senseable object, String key, int order, TextureRegion icon, String name, String value, Object objval, double numval) {
+        Entry(int watchIndex, Senseable object, String key, int order, TextureRegion icon, String name, String value, Object objval, double numval) {
+            this.watchIndex = watchIndex;
             this.object = object;
             this.key = key;
             this.order = order;

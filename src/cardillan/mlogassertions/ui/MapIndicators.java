@@ -22,12 +22,14 @@ import mindustry.Vars;
 import mindustry.content.Fx;
 import mindustry.core.GameState;
 import mindustry.game.EventType;
+import mindustry.gen.Building;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
 import mindustry.logic.LExecutor;
 import mindustry.logic.Senseable;
 import mindustry.ui.Fonts;
 import mindustry.world.blocks.logic.LogicBlock.LogicBuild;
+import org.jetbrains.annotations.NonNls;
 
 import static arc.Core.camera;
 import static arc.Core.settings;
@@ -39,7 +41,7 @@ public class MapIndicators {
     public static int processorUpdatesPerTick = 50;
     public static int warnEffectFrequency = 0;
     public static boolean indicateStopped = true;
-    public static boolean showUpdateOrder = false;
+    public static MapOverlays mapOverlays = MapOverlays.none;
     public static float layer = Layer.darkness + 1;
     public static float waitLayer = Layer.turret + 1;
     public static float textWidth = 110f;
@@ -89,9 +91,13 @@ public class MapIndicators {
                 draw(breakpointProc, breakpointMessage);
             }
 
-            if (showUpdateOrder) {
+            if (mapOverlays == MapOverlays.watchIndex) {
+                AuxiliaryStore.each(AuxiliaryStore.watchVariables, (b, w) -> {
+                    if (b instanceof Building block) drawOverlay(block, Color.green, w.index, "" + (char)59530);
+                });
+            } else if (mapOverlays == MapOverlays.updateOrder) {
                 for (int i = 0; i < MapIndex.processors.size; i++) {
-                    drawOrder(MapIndex.processors.get(i), i + 1);
+                    drawOverlay(MapIndex.processors.get(i), Color.white, i + 1, "");
                 }
             }
         });
@@ -296,11 +302,11 @@ public class MapIndicators {
 
     private static final float[] widths = new float[20];
 
-    private static void drawOrder(LogicBuild block, int index) {
+    private static void drawOverlay(Building block, Color color, int index, @NonNls String sign) {
         // No processing when out of bounds
         block.hitbox(hitbox);
         if (!cameraBounds.overlaps(hitbox)) return;
-        String str = String.valueOf(index);
+        String str = sign + index;
 
         float blockSize = block.block.size * tilesize - 0.5f;
 
@@ -329,15 +335,15 @@ public class MapIndicators {
 
         l.setText(font, str, color, textWidth, Align.left, true);
 
-        float hoffset = switch ((int) block.block.size) {
+        float hOffset = switch ((int) block.block.size) {
             case 1 -> index <= 9 ? 0 : block.tile.x % 2 == 0 ? -1f : 1f;
             case 2 -> index <= 999 ? 0 : (block.tile.x / 2) % 2 == 0 ? -1.5f : 1.5f;
             default -> 0;
         };
 
         Draw.color();
-        font.setColor(Color.white);
-        font.draw(str, x - l.width/2f, y + hoffset + l.height/2f, textWidth, Align.left, true);
+        font.setColor(color);
+        font.draw(str, x - l.width/2f, y + hOffset + l.height/2f, textWidth, Align.left, true);
         font.setUseIntegerPositions(ints);
         font.getData().setScale(1f);
         Draw.z(z);
@@ -374,5 +380,9 @@ public class MapIndicators {
             // Remove everything on reset
             return null;
         }
+    }
+
+    public enum MapOverlays {
+        none, watchIndex, updateOrder
     }
 }

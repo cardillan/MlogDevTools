@@ -395,7 +395,7 @@ public class VarsDialog extends BaseDialog {
                         namePlate.addListener(new ClickListener() {
                             @Override
                             public void clicked(InputEvent event, float x, float y) {
-                                AuxiliaryStore.store(view.entity(), AuxiliaryStore.markedVariables, marks -> {
+                                AuxiliaryStore.store(view.entity(), AuxiliaryStore.watchVariables, marks -> {
                                     if (marks.toggle(key)) {
                                         WatchWindow.onVariableMarked();
                                     }
@@ -490,7 +490,7 @@ public class VarsDialog extends BaseDialog {
     }
 
     private static boolean isMarked(Senseable entity, String key) {
-        MarkedVariables marks = AuxiliaryStore.get(entity, AuxiliaryStore.markedVariables);
+        WatchVariables marks = AuxiliaryStore.get(entity, AuxiliaryStore.watchVariables);
         return marks != null && marks.isMarked(key);
     }
 

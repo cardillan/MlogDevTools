@@ -13,6 +13,7 @@ import arc.scene.ui.layout.Cell;
 import arc.scene.ui.layout.Scl;
 import arc.scene.ui.layout.Table;
 import arc.util.Log;
+import cardillan.mlogassertions.auxiliary.AuxiliaryStore;
 import cardillan.mlogassertions.data.LogMessages;
 import cardillan.mlogassertions.data.SnapshotManager;
 import cardillan.mlogassertions.logic.Instrumentation;
@@ -21,6 +22,7 @@ import cardillan.mlogassertions.logic.ParseErrorHandler;
 import cardillan.mlogassertions.ui.BuildConfiguration;
 import cardillan.mlogassertions.ui.LogicDialogAddon;
 import cardillan.mlogassertions.ui.MapIndicators;
+import cardillan.mlogassertions.ui.MapIndicators.MapOverlays;
 import cardillan.mlogassertions.ui.WatchWindow;
 import cardillan.mlogassertions.ui.VarsDialog;
 import mindustry.Vars;
@@ -46,6 +48,8 @@ public class Settings {
 
     private static KeyBind keybindUpdateOrder;
     private static KeyBind keybindToggleHud;
+
+    private static final MapOverlays[] mapOverlaysValues = MapOverlays.values();
 
     public static void init() {
         keybindUpdateOrder = KeyBind.add(s("mlogdevtools-update-order"), KeyCode.o, s("mlogdevtools"));
@@ -81,6 +85,10 @@ public class Settings {
                             i == 0 ? bundle(Constants.warnEffectFrequency, "once") :
                                     format(Constants.warnEffectFrequency, "every", i),
                     i -> MapIndicators.warnEffectFrequency = i);
+
+            final String[] updates = bundle(Constants.mapOverlaysTexts).split(";");
+            t.sliderPref(Constants.mapOverlays, 0, 0, updates.length - 1, 1, i -> updates[i],
+                    i -> MapIndicators.mapOverlays = mapOverlaysValues[i]);
 
             t.checkPref(Constants.indicateStoppedProcessors, true, b -> MapIndicators.indicateStopped = b);
 
@@ -138,7 +146,6 @@ public class Settings {
 
 
             category(t, "category-subframe");
-            t.checkPref(Constants.showUpdateOrder, false, b -> MapIndicators.showUpdateOrder = b);
             t.checkPref(Constants.forceNominalOrder, false);
 
 
@@ -161,7 +168,6 @@ public class Settings {
         MapIndicators.processorUpdatesPerTick = Core.settings.getInt(Constants.processorUpdatesPerTick, 50);
         MapIndicators.warnEffectFrequency = Core.settings.getInt(Constants.warnEffectFrequency);
         MapIndicators.indicateStopped = Core.settings.getBool(Constants.indicateStoppedProcessors, true);
-        MapIndicators.showUpdateOrder = Core.settings.getBool(Constants.showUpdateOrder, false);
 
         SnapshotManager.maxSnapshots = Core.settings.getInt(Constants.snapshotLimit);
 
@@ -175,8 +181,14 @@ public class Settings {
 
         Events.run(EventType.Trigger.update, () -> {
             if (Core.input.keyTap(keybindUpdateOrder) && !scene.hasDialog() && !scene.hasKeyboard() && (state.is(GameState.State.paused) || state.is(GameState.State.playing))) {
-                MapIndicators.showUpdateOrder = !MapIndicators.showUpdateOrder;
-                Core.settings.put(Constants.showUpdateOrder, MapIndicators.showUpdateOrder);
+                boolean hasWatches = AuxiliaryStore.exist(AuxiliaryStore.watchVariables);
+                MapOverlays value = switch (MapIndicators.mapOverlays) {
+                    case none -> hasWatches ? MapOverlays.watchIndex : MapOverlays.updateOrder;
+                    case watchIndex -> MapOverlays.updateOrder;
+                    case updateOrder -> MapOverlays.none;
+                };
+                MapIndicators.mapOverlays = value;
+                Core.settings.put(Constants.mapOverlays, value.ordinal());
             }
             if (Core.input.keyTap(keybindToggleHud) && !scene.hasDialog() && !scene.hasKeyboard() && (state.is(GameState.State.paused) || state.is(GameState.State.playing))) {
                 WatchWindow.toggle();

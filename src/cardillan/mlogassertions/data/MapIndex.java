@@ -84,7 +84,7 @@ public class MapIndex {
         });
 
         Events.run(EventType.Trigger.update, () -> {
-            if (MapIndicators.showUpdateOrder && !Groups.build.isEmpty()) {
+            if (MapIndicators.mapOverlays == MapIndicators.MapOverlays.updateOrder && !Groups.build.isEmpty()) {
                 if (Groups.build == orderedBuild) {
                     if (orderedBuild.processorsUpdated()) updateProcessorIndex();
                 } else if (lastSize != Groups.build.size() || lastBuilding != Groups.build.index(lastSize - 1)) {
