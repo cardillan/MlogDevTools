@@ -1,5 +1,6 @@
 package cardillan.mlogassertions.ui;
 
+import arc.Events;
 import arc.graphics.Color;
 import arc.graphics.g2d.TextureRegion;
 import arc.input.KeyCode;
@@ -22,6 +23,7 @@ import cardillan.mlogassertions.data.SnapshotManager;
 import cardillan.mlogassertions.data.ValueType;
 import cardillan.mlogassertions.data.VariableValues;
 import mindustry.Vars;
+import mindustry.game.EventType;
 import mindustry.gen.Building;
 import mindustry.gen.Icon;
 import mindustry.gen.Tex;
@@ -76,16 +78,47 @@ public class HudFragment {
 
     private boolean compact;
     private boolean dragging;
+    private boolean userHidden;
     private float counter = Float.MAX_VALUE;
 
     public static void init() {
         if (instance != null) return;
         instance = new HudFragment();
         instance.build(Vars.ui.hudGroup);
+
+        Events.on(EventType.ResetEvent.class, e -> {
+            instance.userHidden = false;
+        });
     }
 
     public static HudFragment getInstance() {
         return instance;
+    }
+
+    public static void toggle() {
+        if (instance != null) {
+            instance.toggleVisibility();
+        }
+    }
+
+    public static void onVariableMarked() {
+        if (instance != null) {
+            instance.userHidden = false;
+            instance.counter = Float.MAX_VALUE;
+        }
+    }
+
+    public void toggleVisibility() {
+        if (entries.isEmpty()) return;
+        userHidden = !userHidden;
+        updateVisibility();
+    }
+
+    private void updateVisibility() {
+        panel.visible = !userHidden && !entries.isEmpty() && Vars.ui.hudfrag.shown;
+        if (panel.visible) {
+            clampBounds();
+        }
     }
 
     private static Drawable getBgEven() {
@@ -228,10 +261,7 @@ public class HudFragment {
         previous.clear();
         previous.addAll(entries);
 
-        panel.visible = !entries.isEmpty() && Vars.ui.hudfrag.shown;
-        if (panel.visible) {
-            clampBounds();
-        }
+        updateVisibility();
     }
 
     private static Entry findPrevious(Seq<Entry> previous, Senseable object, String key) {

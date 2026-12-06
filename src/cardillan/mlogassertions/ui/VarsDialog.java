@@ -395,7 +395,11 @@ public class VarsDialog extends BaseDialog {
                         namePlate.addListener(new ClickListener() {
                             @Override
                             public void clicked(InputEvent event, float x, float y) {
-                                AuxiliaryStore.store(view.entity(), AuxiliaryStore.markedVariables, marks -> marks.toggle(key));
+                                AuxiliaryStore.store(view.entity(), AuxiliaryStore.markedVariables, marks -> {
+                                    if (marks.toggle(key)) {
+                                        HudFragment.onVariableMarked();
+                                    }
+                                });
                             }
                         });
 

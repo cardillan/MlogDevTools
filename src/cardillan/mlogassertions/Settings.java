@@ -21,6 +21,7 @@ import cardillan.mlogassertions.logic.ParseErrorHandler;
 import cardillan.mlogassertions.ui.BuildConfiguration;
 import cardillan.mlogassertions.ui.LogicDialogAddon;
 import cardillan.mlogassertions.ui.MapIndicators;
+import cardillan.mlogassertions.ui.HudFragment;
 import cardillan.mlogassertions.ui.VarsDialog;
 import mindustry.Vars;
 import mindustry.core.GameState;
@@ -46,9 +47,11 @@ public class Settings {
     public static final String SETTING = "setting.";
 
     private static KeyBind keybindUpdateOrder;
+    private static KeyBind keybindToggleHud;
 
     public static void init() {
         keybindUpdateOrder = KeyBind.add(s("mlogdevtools-update-order"), KeyCode.o, s("mlogdevtools"));
+        keybindToggleHud = KeyBind.add(s("mlogdevtools-toggle-hud"), KeyCode.u, s("mlogdevtools"));
 
         Vars.ui.settings.addCategory(Core.bundle.get("mlogdevtools.mod.name"), Icon.wrench, t -> {
             category(t, "category-user-interface");
@@ -176,6 +179,9 @@ public class Settings {
             if (Core.input.keyTap(keybindUpdateOrder) && !scene.hasDialog() && !scene.hasKeyboard() && (state.is(GameState.State.paused) || state.is(GameState.State.playing))) {
                 MapIndicators.showUpdateOrder = !MapIndicators.showUpdateOrder;
                 Core.settings.put(Constants.showUpdateOrder, MapIndicators.showUpdateOrder);
+            }
+            if (Core.input.keyTap(keybindToggleHud) && !scene.hasDialog() && !scene.hasKeyboard() && (state.is(GameState.State.paused) || state.is(GameState.State.playing))) {
+                HudFragment.toggle();
             }
         });
     }
