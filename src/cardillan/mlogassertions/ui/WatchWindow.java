@@ -388,7 +388,7 @@ public class WatchWindow {
                     }
                     int id = entityId(entry);
                     if (id >= 0) {
-                        objectTable.add("#" + Integer.toHexString(id))
+                        objectTable.add(((char)59530) + String.valueOf(id))
                                 .style(Styles.outlineLabel)
                                 .color(Color.lightGray)
                                 .minWidth(cellObjectWidth)

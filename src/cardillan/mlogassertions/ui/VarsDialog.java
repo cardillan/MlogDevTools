@@ -397,6 +397,9 @@ public class VarsDialog extends BaseDialog {
                             public void clicked(InputEvent event, float x, float y) {
                                 AuxiliaryStore.store(view.entity(), AuxiliaryStore.watchVariables, marks -> {
                                     if (marks.toggle(key)) {
+                                        if (MapIndicators.mapOverlays == MapIndicators.MapOverlays.none) {
+                                            MapIndicators.mapOverlays = MapIndicators.MapOverlays.watchIndex;
+                                        }
                                         WatchWindow.onVariableMarked();
                                     }
                                 });

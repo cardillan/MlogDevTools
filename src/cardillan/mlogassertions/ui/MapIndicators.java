@@ -4,6 +4,7 @@ import arc.Core;
 import arc.Events;
 import arc.func.Prov;
 import arc.graphics.Color;
+import arc.graphics.Colors;
 import arc.graphics.g2d.*;
 import arc.math.geom.Rect;
 import arc.scene.ui.layout.Scl;
@@ -93,7 +94,7 @@ public class MapIndicators {
 
             if (mapOverlays == MapOverlays.watchIndex) {
                 AuxiliaryStore.each(AuxiliaryStore.watchVariables, (b, w) -> {
-                    if (b instanceof Building block) drawOverlay(block, Color.green, w.index, "" + (char)59530);
+                    if (b instanceof Building block) drawOverlay(block, Colors.get("GREEN"), w.index, "" + (char)59530);
                 });
             } else if (mapOverlays == MapOverlays.updateOrder) {
                 for (int i = 0; i < MapIndex.processors.size; i++) {
