@@ -523,7 +523,7 @@ public class VarsDialog extends BaseDialog {
                         ? Core.bundle.get("mlogdevtools.vars.help.mobilenavigation")
                         : Core.bundle.get("mlogdevtools.vars.help.desktopnavigation"));
                 help(t, Icon.filters, Core.bundle.get("mlogdevtools.vars.help.filters"));
-                help(t, Icon.zoom, Core.bundle.get("mlogdevtools.vars.help.mark"));
+                help(t, Icon.zoom, Core.bundle.get("mlogdevtools.vars.help.watch"));
                 help(t, Icon.edit, Core.bundle.get("mlogdevtools.vars.help.edit"));
                 help(t, Icon2.log, Core.bundle.get("mlogdevtools.vars.help.log"));
                 help(t, Icon.chartBar, Core.bundle.get("mlogdevtools.vars.help.profile"));

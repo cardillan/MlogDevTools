@@ -51,7 +51,7 @@ public class Settings {
 
     public static void init() {
         keybindUpdateOrder = KeyBind.add(s("mlogdevtools-update-order"), KeyCode.o, s("mlogdevtools"));
-        keybindToggleHud = KeyBind.add(s("mlogdevtools-toggle-hud"), KeyCode.u, s("mlogdevtools"));
+        keybindToggleHud = KeyBind.add(s("mlogdevtools-toggle-watch"), KeyCode.w, s("mlogdevtools"));
 
         Vars.ui.settings.addCategory(Core.bundle.get("mlogdevtools.mod.name"), Icon.wrench, t -> {
             category(t, "category-user-interface");
