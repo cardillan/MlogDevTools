@@ -40,6 +40,11 @@ public class Constants {
     public static final String varsFullPrecision = "mlogdevtools-vars-full-precision";
     public static final String varsAlignment = "mlogdevtools-vars-alignment";
 
+    public static final String watchWindowX = "mlogdevtools-watch-window-x";
+    public static final String watchWindowFromRight = "mlogdevtools-watch-window-from-right";
+    public static final String watchWindowY = "mlogdevtools-watch-window-y";
+    public static final String watchWindowFromBottom = "mlogdevtools-watch-window-from-bottom";
+
     public static final String maxInstructions = "mlogdevtools-max-instructions";
     public static final String disableBreakpoints = "mlogdevtools-disable-breakpoints";
     public static final String assertsAreBreakpoints = "mlogdevtools-asserts-are-breakpoints";

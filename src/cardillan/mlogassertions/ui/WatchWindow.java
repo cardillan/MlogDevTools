@@ -1,5 +1,6 @@
 package cardillan.mlogassertions.ui;
 
+import arc.Core;
 import arc.Events;
 import arc.graphics.Color;
 import arc.graphics.g2d.TextureRegion;
@@ -16,6 +17,7 @@ import arc.scene.ui.layout.Table;
 import arc.struct.Seq;
 import arc.util.Scaling;
 import arc.util.Time;
+import cardillan.mlogassertions.Constants;
 import cardillan.mlogassertions.auxiliary.AuxiliaryStore;
 import cardillan.mlogassertions.data.MarkedVariables;
 import cardillan.mlogassertions.data.MemoryVars;
@@ -56,6 +58,7 @@ public class WatchWindow {
     private static final float compactNameWidth = 100f;
     private static final float valueWidth = 220f;
     private static final float compactValueWidth = 140f;
+    private static final float defaultEdgeDistance = 10f;
 
     private static Drawable bgEven;
     private static Drawable bgOdd;
@@ -80,6 +83,11 @@ public class WatchWindow {
     private boolean dragging;
     private boolean userHidden;
     private float counter = Float.MAX_VALUE;
+
+    private float edgeX = Core.settings.getFloat(Constants.watchWindowX, defaultEdgeDistance);
+    private float edgeY = Core.settings.getFloat(Constants.watchWindowY, defaultEdgeDistance);
+    private boolean fromRight = Core.settings.getBool(Constants.watchWindowFromRight, false);
+    private boolean fromBottom = Core.settings.getBool(Constants.watchWindowFromBottom, false);
 
     public static void init() {
         if (instance != null) return;
@@ -116,9 +124,7 @@ public class WatchWindow {
 
     private void updateVisibility() {
         panel.visible = !userHidden && !entries.isEmpty() && Vars.ui.hudfrag.shown;
-        if (panel.visible) {
-            clampBounds();
-        }
+        updatePosition();
     }
 
     private static Drawable getBgEven() {
@@ -176,6 +182,8 @@ public class WatchWindow {
                 if (pointer == dragPointer) {
                     dragPointer = -1;
                     dragging = false;
+                    clampBounds();
+                    storePosition();
                 }
             }
         });
@@ -203,8 +211,49 @@ public class WatchWindow {
             rowsTable.touchable = Touchable.childrenOnly;
 
             t.add(panel).top().left().pad(10f);
-            t.update(this::refresh);
+            t.update(() -> {
+                updatePosition();
+                refresh();
+            });
         });
+    }
+
+    private void updatePosition() {
+        if (dragging || panel.getScene() == null || panel.getWidth() <= 0 || panel.getHeight() <= 0) return;
+
+        float stageW = panel.getScene().getWidth();
+        float stageH = panel.getScene().getHeight();
+        float maxX = Math.max(0f, stageW - panel.getWidth());
+        float maxY = Math.max(0f, stageH - panel.getHeight());
+
+        float x = fromRight ? stageW - edgeX - panel.getWidth() : edgeX;
+        float y = fromBottom ? edgeY : stageH - edgeY - panel.getHeight();
+
+        panel.translation.x = Mathf.clamp(x, 0f, maxX) - panel.x;
+        panel.translation.y = Mathf.clamp(y, 0f, maxY) - panel.y;
+    }
+
+    private void storePosition() {
+        if (panel.getScene() == null || panel.getWidth() <= 0 || panel.getHeight() <= 0) return;
+
+        float stageW = panel.getScene().getWidth();
+        float stageH = panel.getScene().getHeight();
+        float x = panel.x + panel.translation.x;
+        float y = panel.y + panel.translation.y;
+        float left = Math.max(0f, x);
+        float right = Math.max(0f, stageW - x - panel.getWidth());
+        float bottom = Math.max(0f, y);
+        float top = Math.max(0f, stageH - y - panel.getHeight());
+
+        fromRight = right < left;
+        edgeX = fromRight ? right : left;
+        fromBottom = bottom < top;
+        edgeY = fromBottom ? bottom : top;
+
+        Core.settings.put(Constants.watchWindowX, edgeX);
+        Core.settings.put(Constants.watchWindowFromRight, fromRight);
+        Core.settings.put(Constants.watchWindowY, edgeY);
+        Core.settings.put(Constants.watchWindowFromBottom, fromBottom);
     }
 
     private void clampBounds() {
