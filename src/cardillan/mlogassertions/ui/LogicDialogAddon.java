@@ -29,6 +29,8 @@ import mindustry.logic.LogicDialog;
 import mindustry.ui.dialogs.BaseDialog;
 import mindustry.world.Tile;
 import mindustry.world.blocks.logic.LogicBlock;
+import mindustry.world.blocks.logic.SwitchBlock;
+import mindustry.world.blocks.units.UnitBlock;
 
 import java.lang.reflect.Field;
 
@@ -103,7 +105,7 @@ public class LogicDialogAddon {
         GestureListener listener = new GestureListener() {
             @Override
             public boolean tap(float x, float y, int count, KeyCode button) {
-                return count == 3 && openVarsAtCoordinates(x, y);
+                return count == 3 && openVarsAtCoordinates(x, y, true);
             }
         };
 
@@ -116,7 +118,7 @@ public class LogicDialogAddon {
             public boolean keyDown(KeyCode keycode) {
                 if (keycode == showVarsScreen.value.key) {
                     Vec2 mouse = Core.input.mouse();
-                    return openVarsAtCoordinates(mouse.x, mouse.y);
+                    return openVarsAtCoordinates(mouse.x, mouse.y, false);
                 }
                 return false;
             }
@@ -131,7 +133,7 @@ public class LogicDialogAddon {
         Events.run(Trigger.update, LogicDialogAddon::watchDialog);
     }
 
-    private static boolean openVarsAtCoordinates(float x, float y) {
+    private static boolean openVarsAtCoordinates(float x, float y, boolean fromTaps) {
         if (Core.scene.hasMouse(x, y)) return false;
 
         Vec2 world = Core.input.mouseWorld(x, y);
@@ -149,15 +151,12 @@ public class LogicDialogAddon {
         }
 
         Tile tile = Vars.world.tileWorld(world.x, world.y);
-        if (tile != null && tile.build != null) {
-            Building building = tile.build;
-
-            if (building.team == Vars.player.team()) {
-                Core.app.post(() -> VarsDialog.show(building));
-                return true;
-            }
+        if (tile == null || tile.build == null || tile.build.team != Vars.player.team() || fromTaps && tile.build instanceof SwitchBlock.SwitchBuild) {
+            return false;
         }
-        return false;
+
+        Core.app.post(() -> VarsDialog.show(tile.build));
+        return true;
     }
 
     public static void setTripleTapSpeed(int tripleTapSpeed) {
