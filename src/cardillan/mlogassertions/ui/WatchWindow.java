@@ -70,7 +70,7 @@ public class WatchWindow {
 
     private static WatchWindow instance;
 
-    private final Table panel = new Table(Tex.button);
+    private final Table panel = new Table(Styles.black6);
     private final Table rowsTable = new Table();
     private final Seq<Entry> entries = new Seq<>();
     private final Seq<Entry> previous = new Seq<>();
@@ -123,14 +123,14 @@ public class WatchWindow {
 
     private static Drawable getBgEven() {
         if (bgEven == null) {
-            bgEven = ((TextureRegionDrawable) Tex.whiteui).tint(new Color(0.12f, 0.12f, 0.15f, 0.75f));
+            bgEven = ((TextureRegionDrawable) Tex.whiteui).tint(new Color(0.12f, 0.12f, 0.15f, 0.6f));
         }
         return bgEven;
     }
 
     private static Drawable getBgOdd() {
         if (bgOdd == null) {
-            bgOdd = ((TextureRegionDrawable) Tex.whiteui).tint(new Color(0.20f, 0.20f, 0.24f, 0.75f));
+            bgOdd = ((TextureRegionDrawable) Tex.whiteui).tint(new Color(0.20f, 0.20f, 0.24f, 0.6f));
         }
         return bgOdd;
     }
@@ -138,7 +138,7 @@ public class WatchWindow {
     public void build(Group parent) {
         Table dragBand = new Table();
         dragBand.touchable = Touchable.enabled;
-        dragBand.background(((TextureRegionDrawable) Tex.whiteui).tint(new Color(0.20f, 0.20f, 0.24f, 0.8f)));
+        dragBand.background(((TextureRegionDrawable) Tex.whiteui).tint(new Color(0.20f, 0.20f, 0.24f, 0.6f)));
 
         Image dragIcon = new Image(Icon.moveSmall);
         dragIcon.setScaling(Scaling.fit);
