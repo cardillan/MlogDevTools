@@ -24,6 +24,7 @@ import mindustry.content.Fx;
 import mindustry.core.GameState;
 import mindustry.game.EventType;
 import mindustry.gen.Building;
+import mindustry.gen.Unit;
 import mindustry.graphics.Drawf;
 import mindustry.graphics.Layer;
 import mindustry.logic.LExecutor;
@@ -45,6 +46,7 @@ public class MapIndicators {
     public static MapOverlays mapOverlays = MapOverlays.none;
     public static float layer = Layer.darkness + 1;
     public static float waitLayer = Layer.turret + 1;
+    public static float unitLayer = Layer.flyingUnit + 1;
     public static float textWidth = 110f;
 
     // Color of the displayed text/warning effect
@@ -95,6 +97,7 @@ public class MapIndicators {
             if (mapOverlays == MapOverlays.watchIndex) {
                 AuxiliaryStore.each(AuxiliaryStore.watchVariables, (b, w) -> {
                     if (b instanceof Building block) drawOverlay(block, Colors.get("GREEN"), w.index, "" + (char)59530);
+                    if (b instanceof Unit unit) drawOverlay(unit, Color.salmon, w.index, "" + (char)59530);
                 });
             } else if (mapOverlays == MapOverlays.updateOrder) {
                 for (int i = 0; i < MapIndex.processors.size; i++) {
@@ -302,6 +305,49 @@ public class MapIndicators {
     }
 
     private static final float[] widths = new float[20];
+
+    private static void drawOverlay(Unit unit, Color color, int index, @NonNls String sign) {
+        // No processing when out of bounds
+        unit.hitbox(hitbox);
+        if (!cameraBounds.overlaps(hitbox)) return;
+        String str = sign + index;
+
+        float unitSize = unit.hitSize * tilesize - 0.5f;
+
+        float x = unit.getX();
+        float y = unit.getY();
+
+        Draw.z(unitLayer);
+        float z = Drawf.text();
+
+        Font font = Fonts.outline;
+        GlyphLayout l = Pools.obtain(GlyphLayout.class, GlyphLayout::new);
+        boolean ints = font.usesIntegerPositions();
+        font.getData().setScale(1 / 4f / Scl.scl(1f));
+        font.setUseIntegerPositions(false);
+
+        float width = widths[str.length()];
+        if (width == 0) {
+            String str0 = "0".repeat(str.length());
+            l.setText(font, str0, color, textWidth, Align.left, true);
+            widths[str.length()] = width = l.width;
+        }
+
+        if (width > unitSize) {
+            font.getData().setScale(1 / 4f / Scl.scl(1f) * (unitSize / width));
+        }
+
+        l.setText(font, str, color, textWidth, Align.left, true);
+
+        Draw.color();
+        font.setColor(color);
+        font.draw(str, x - l.width/2f, y + l.height/2f, textWidth, Align.left, true);
+        font.setUseIntegerPositions(ints);
+        font.getData().setScale(1f);
+        Draw.z(z);
+
+        Pools.free(l);
+    }
 
     private static void drawOverlay(Building block, Color color, int index, @NonNls String sign) {
         // No processing when out of bounds

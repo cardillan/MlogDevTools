@@ -91,6 +91,7 @@ public class WatchWindow {
         instance.build(Vars.ui.hudGroup);
 
         Events.on(EventType.ResetEvent.class, e -> {
+            WatchVariables.counter = 0;
             instance.userHidden = false;
         });
     }

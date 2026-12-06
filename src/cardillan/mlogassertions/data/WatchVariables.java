@@ -13,7 +13,7 @@ import mindustry.logic.Senseable;
  * can list the variables in the order the user added them.</p>
  */
 public class WatchVariables implements AuxiliaryData {
-    private static int counter = 0;
+    public static int counter = 0;
 
     /** Marked variable keys, in the order they were marked. */
     public final OrderedSet<String> keys = new OrderedSet<>();
