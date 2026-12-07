@@ -51,6 +51,9 @@ public class VarsDialog extends BaseDialog {
     // A list of snapshots that can be browsed through
     private Snapshots snapshots;
 
+    private String search = "";
+    private TextField searchField;
+
     private Object[] lastObject;
     private double[] lastMemory;
     private float[] counter;
@@ -334,7 +337,7 @@ public class VarsDialog extends BaseDialog {
         lastMemory = new double[length];
         updated = new boolean[length];
 
-        view.setView(sorted, filtered, hideLinks);
+        view.setView(sorted, filtered, hideLinks, search);
         Arrays.fill(counter, reset);
 
         buttons.clear();
@@ -342,6 +345,37 @@ public class VarsDialog extends BaseDialog {
 
         if (SnapshotManager.maxSnapshots > 0) {
             cont.table(this::rebuildTitle).width(Math.min(700f, LCanvas.getTargetWidth())).fillX();
+            cont.row();
+        }
+
+        if (view instanceof ProcessorVars || view instanceof SensorVars) {
+            if (searchField == null) {
+                searchField = new TextField();
+                searchField.setMessageText(Core.bundle.get("mlogdevtools.vars.search"));
+                searchField.changed(() -> {
+                    String next = searchField.getText();
+                    if (!next.equals(search)) {
+                        search = next;
+                        updateSearch();
+                    }
+                });
+                searchField.clicked(KeyCode.mouseRight, () -> {
+                    if (!search.isEmpty()) {
+                        search = "";
+                        searchField.clearText();
+                        updateSearch();
+                    }
+                });
+            }
+            if (!searchField.getText().equals(search)) {
+                searchField.setText(search);
+            }
+
+            cont.table(s -> {
+                s.left();
+                s.image(Icon.zoom).padRight(8f);
+                s.add(searchField).growX().height(48f).maxTextLength(64);
+            }).width(Math.min(700f, LCanvas.getTargetWidth())).fillX().pad(10f).padTop(0f);
             cont.row();
         }
 
@@ -724,9 +758,21 @@ public class VarsDialog extends BaseDialog {
         Arrays.fill(counter, reset);
     }
 
+    private void updateSearch() {
+        snapshots.view().setView(sorted, filtered, hideLinks, search);
+        if (snapshots.view().size() != length) {
+            setup();
+            if (searchField != null) {
+                Core.scene.setKeyboardFocus(searchField);
+            }
+        } else {
+            Arrays.fill(counter, reset);
+        }
+    }
+
     private void updateView(String setting, Object update) {
         Core.settings.put(setting, update);
-        snapshots.view().setView(sorted, filtered, hideLinks);
+        snapshots.view().setView(sorted, filtered, hideLinks, search);
         if (snapshots.view().size() != length) {
             setup();
         } else {

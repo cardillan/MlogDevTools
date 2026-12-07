@@ -162,17 +162,26 @@ public class ProcessorVars extends BaseVariableValues {
 
     @Override
     public void setView(boolean sorted, boolean filtered, boolean hideLinks) {
+        setView(sorted, filtered, hideLinks, "");
+    }
+
+    @Override
+    public void setView(boolean sorted, boolean filtered, boolean hideLinks, String search) {
+        String query = search == null ? "" : search.trim().toLowerCase();
         length = 0;
+        int sortStart = 0;
         for (int i = 0; i < data.length; i++) {
             if (data[i] == null) continue;
             if (filtered && isTemp(data[i].name)) continue;
             if (hideLinks && data[i].constant && data[i].name.charAt(0) != '@') continue;
             if (selectedVars != null && i >= start && !foundVar(data[i], selectedVars)) continue;
+            if (!query.isEmpty() && !data[i].name.toLowerCase().contains(query)) continue;
             view[length++] = data[i];
+            if (i < start) sortStart = length;
         }
 
-        if (sorted) {
-            Arrays.sort(view, start, length, mindcodeOrder);
+        if (sorted && sortStart < length) {
+            Arrays.sort(view, sortStart, length, mindcodeOrder);
         }
     }
 

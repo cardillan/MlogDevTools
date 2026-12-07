@@ -43,6 +43,10 @@ public interface VariableValues {
     void clear();
     void setView(boolean sorted, boolean filtered, boolean hideLinks);
 
+    default void setView(boolean sorted, boolean filtered, boolean hideLinks, String search) {
+        setView(sorted, filtered, hideLinks);
+    }
+
     void eachObject(Cons<Object> getter);
 
     /** Stores a number into the given slot. Values of sources which cannot be modified are ignored. */

@@ -49,6 +49,8 @@
     public final int length;
     public final Content[] contents;
     public final String[] labels;
+    private final int[] viewIndices;
+    private int viewLength;
 
     public SensorVars(Senseable entity) {
         super(entity);
@@ -59,6 +61,8 @@
 
         contents = new Content[length - accessLabels.length];
         labels = new String[length];
+        viewIndices = new int[length];
+        viewLength = length;
 
         System.arraycopy(accessLabels, 0, labels, 0, accessLabels.length);
         int index = 0;
@@ -71,6 +75,8 @@
             System.arraycopy(liquids, 0, contents, index, liquids.length);
             System.arraycopy(liquidLabels, 0, labels, accessLabels.length + index, liquidLabels.length);
         }
+
+        for(int i = 0; i < length; i++) viewIndices[i] = i;
     }
 
     private boolean hasItems() {
@@ -86,25 +92,31 @@
         return EntityDataType.entity;
     }
 
+    protected int realIndex(int index) {
+        return viewIndices[index];
+    }
+
     @Override
     public int size() {
-        return length;
+        return viewLength;
     }
 
     @Override
     public String label(int index, boolean hex) {
-        return labels[index];
+        return labels[realIndex(index)];
     }
 
     @Override
     public Integer variableKey(int index) {
-        return index;
+        // Use the real (unfiltered) index so marks survive filtering.
+        return realIndex(index);
     }
 
     @Override
     public boolean isObj(int index) {
-        return index >= accessLabels.length ? LVar.invalid(entity.sense(contents[index - accessLabels.length]))
-                : entity.senseObject(accesses[index]) != Senseable.noSensed || LVar.invalid(entity.sense(accesses[index]));
+        int i = realIndex(index);
+        return i >= accessLabels.length ? LVar.invalid(entity.sense(contents[i - accessLabels.length]))
+                : entity.senseObject(accesses[i]) != Senseable.noSensed || LVar.invalid(entity.sense(accesses[i]));
     }
 
     @Override
@@ -114,17 +126,19 @@
 
     @Override
     public Object obj(int index) {
-        if (index >= accessLabels.length) {
+        int i = realIndex(index);
+        if (i >= accessLabels.length) {
             return null;
         } else {
-            Object result = entity.senseObject(accesses[index]);
+            Object result = entity.senseObject(accesses[i]);
             return result == Senseable.noSensed ? null : result;
         }
     }
 
     @Override
     public double num(int index) {
-        double value = index >= accessLabels.length ? entity.sense(contents[index - accessLabels.length]) : entity.sense(accesses[index]);
+        int i = realIndex(index);
+        double value = i >= accessLabels.length ? entity.sense(contents[i - accessLabels.length]) : entity.sense(accesses[i]);
         return Double.isNaN(value) ? 0 : value;
     }
 
@@ -140,13 +154,35 @@
 
     @Override
     public void setView(boolean sorted, boolean filtered, boolean hideLinks) {
+        setView(sorted, filtered, hideLinks, "");
+    }
+
+    @Override
+    public void setView(boolean sorted, boolean filtered, boolean hideLinks, String search) {
+        // Sensor vars have a fixed layout; only name filtering is supported.
+        // Filtering is handled by rebuilding the view as a sparse selection.
+        String query = search == null ? "" : search.trim().toLowerCase();
+        if (query.isEmpty()) {
+            // reset to full view
+            // length/labels/contents represent full set; we use index mapping via view arrays
+            viewLength = length;
+            for (int i = 0; i < length; i++) viewIndices[i] = i;
+            return;
+        }
+
+        viewLength = 0;
+        for (int i = 0; i < length; i++) {
+            if (labels[i].toLowerCase().contains(query)) {
+                viewIndices[viewLength++] = i;
+            }
+        }
     }
 
     @Override
     public void eachObject(Cons<Object> getter) {
         for (int index = 0; index < accesses.length; index++) {
-            Object value = obj(index);
-            if (value != null) getter.get(value);
+            Object value = entity.senseObject(accesses[index]);
+            if (value != Senseable.noSensed && value != null) getter.get(value);
         }
     }
 }

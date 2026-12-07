@@ -35,17 +35,19 @@ public class SensorSnapshot extends SensorVars implements Snapshot{
 
     @Override
     public boolean isObj(int index) {
-        return !(values[index] instanceof Double);
+        return !(values[realIndex(index)] instanceof Double);
     }
 
     @Override
     public Object obj(int index) {
-        return values[index] instanceof Double ? null : values[index];
+        Object value = values[realIndex(index)];
+        return value instanceof Double ? null : value;
     }
 
     @Override
     public double num(int index) {
-        return values[index] instanceof Double d ? d : 0;
+        Object value = values[realIndex(index)];
+        return value instanceof Double d ? d : 0;
     }
 
     @Override
