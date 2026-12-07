@@ -42,6 +42,7 @@ Mlog Dev Tools is a **Mindustry Java mod** (formerly Mlog Assertions). Single Gr
 
 - A release artifact must contain `classes.dex`; `jar` alone is desktop-only. Always verify Android changes with `./gradlew deploy`, not just `jar`.
 - d8 must desugar the Java 17 language features used here: pattern-matching `instanceof`, switch expressions/arrow labels, and `var`. There are currently no records, sealed classes, text blocks, or streams.
+- Do not use `default` methods in interfaces; this build's Android/d8 setup has trouble compiling them. Put shared behavior in an abstract base class or the implementing classes instead.
 - `String.repeat` and `String.isBlank` are Java 11 APIs added to Android in API 33. The build uses `--min-api 21` and does **not** enable core-library desugaring, so these can throw `NoSuchMethodError` on Android < 13. Prefer Arc/Strings helpers or manual loops on those paths and test on an older API level.
 - Reflection works on Android because game/mod classes are not in named JDK modules, but `getDeclaredFields()` order is unspecified and can differ from desktop. Code that maps `LVar` fields by reflection order (instrumentation snapshots) must not assume desktop ordering.
 - Do not assume that a successful desktop `jar` proves Android compatibility.

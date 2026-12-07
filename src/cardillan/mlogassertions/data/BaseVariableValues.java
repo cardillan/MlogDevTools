@@ -162,6 +162,19 @@ public abstract class BaseVariableValues implements VariableValues {
         }
     }
 
+    @Override
+    public void setView(boolean sorted, boolean filtered, boolean hideLinks, String search) {
+        setView(sorted, filtered, hideLinks);
+    }
+
+    @Override
+    public void set(int index, double value) {
+    }
+
+    @Override
+    public void set(int index, Object value) {
+    }
+
     protected float[] computeTypeDistribution() {
         int size = size();
 
