@@ -3,6 +3,8 @@ package cardillan.mlogassertions.ui;
 import arc.Core;
 import arc.Events;
 import arc.graphics.Color;
+import arc.graphics.g2d.Font;
+import arc.graphics.g2d.GlyphLayout;
 import arc.graphics.g2d.TextureRegion;
 import arc.input.KeyCode;
 import arc.math.Mathf;
@@ -27,7 +29,6 @@ import mindustry.gen.Icon;
 import mindustry.gen.Tex;
 import mindustry.gen.Unit;
 import mindustry.graphics.Pal;
-import mindustry.logic.LCanvas;
 import mindustry.logic.Senseable;
 import mindustry.ui.Styles;
 import mindustry.world.blocks.logic.LogicBlock.LogicBuild;
@@ -49,11 +50,10 @@ import java.util.Objects;
 public class WatchWindow {
     private static final float iconSize = 20f;
     private static final float objectWidth = 70f;
-    private static final float compactObjectWidth = 55f;
-    private static final float nameWidth = 140f;
-    private static final float compactNameWidth = 100f;
-    private static final float valueWidth = 220f;
-    private static final float compactValueWidth = 140f;
+    private static final float minNameWidth = 60f;
+    private static final float defaultValueWidth = 220f;
+    private static final float minValueWidth = 90f;
+    private static final float namePadding = 12f;
     private static final float defaultEdgeDistance = 10f;
 
     private static Drawable bgEven;
@@ -71,10 +71,11 @@ public class WatchWindow {
     private final Seq<Entry> entries = new Seq<>();
     private final Seq<Row> rows = new Seq<>();
 
-    private boolean compact;
     private boolean dragging;
     private boolean userHidden;
     private float counter = Float.MAX_VALUE;
+    private int lastWidth = -1;
+    private int lastHeight = -1;
 
     private float edgeX = Core.settings.getFloat(Constants.watchWindowX, defaultEdgeDistance);
     private float edgeY = Core.settings.getFloat(Constants.watchWindowY, defaultEdgeDistance);
@@ -265,14 +266,20 @@ public class WatchWindow {
     }
 
     private void refresh() {
-        if (Vars.state.isPaused()) return;
-
-        boolean nowCompact = LCanvas.isCompact();
-        boolean compactChanged = nowCompact != compact;
-        compact = nowCompact;
-        if (compactChanged) {
-            rebuild();
+        int w = Core.graphics.getWidth();
+        int h = Core.graphics.getHeight();
+        if (w != lastWidth || h != lastHeight) {
+            if (entries.isEmpty()) {
+                lastWidth = w;
+                lastHeight = h;
+            } else if (!dragging) {
+                lastWidth = w;
+                lastHeight = h;
+                rebuild();
+            }
         }
+
+        if (Vars.state.isPaused()) return;
 
         if ((counter += Time.delta) < VarsDialog.updateFrequency) return;
         counter = 0f;
@@ -320,14 +327,18 @@ public class WatchWindow {
         rowsTable.clear();
         rows.clear();
 
-        float cellObjectWidth = compact ? compactObjectWidth : objectWidth;
-        float cellNameWidth = compact ? compactNameWidth : nameWidth;
-        float cellValueWidth = compact ? compactValueWidth : valueWidth;
+        float cellNameWidth = measureNameWidth();
+        float cellValueWidth = defaultValueWidth;
+        fitColumns(cellNameWidth, cellValueWidth);
+        cellNameWidth = this.computedNameWidth;
+        cellValueWidth = this.computedValueWidth;
 
         for (int i = 0; i < entries.size; i++) {
             Entry entry = entries.get(i);
             Row row = new Row();
             final int rowIndex = i;
+            final float nameW = cellNameWidth;
+            final float valueW = cellValueWidth;
             rowsTable.table(t -> {
                 t.left();
                 t.touchable = Touchable.enabled;
@@ -344,7 +355,7 @@ public class WatchWindow {
                         objectTable.add(((char)59530) + String.valueOf(id))
                                 .style(Styles.outlineLabel)
                                 .color(Color.lightGray)
-                                .minWidth(cellObjectWidth)
+                                .minWidth(objectWidth)
                                 .left();
                     }
                 }).left().padRight(6f);
@@ -352,7 +363,7 @@ public class WatchWindow {
                 row.name = t.add(new EllipsisLabel(""))
                         .style(Styles.outlineLabel)
                         .color(Pal.accent)
-                        .width(cellNameWidth)
+                        .width(nameW)
                         .left()
                         .padRight(6f)
                         .get();
@@ -362,7 +373,7 @@ public class WatchWindow {
                 row.value = t.add(new EllipsisLabel(""))
                         .style(Styles.outlineLabel)
                         .color(Color.white)
-                        .width(cellValueWidth)
+                        .width(valueW)
                         .left()
                         .get();
                 row.value.maxLines(1);
@@ -378,6 +389,59 @@ public class WatchWindow {
             row.setValue(entry);
             rows.add(row);
         }
+    }
+
+    private float computedNameWidth = minNameWidth;
+    private float computedValueWidth = defaultValueWidth;
+
+    private float measureNameWidth() {
+        Font font = Styles.outlineLabel.font;
+        GlyphLayout layout = new GlyphLayout();
+        float max = minNameWidth;
+        for (int i = 0; i < entries.size; i++) {
+            layout.setText(font, entries.get(i).name);
+            if (layout.width > max) max = layout.width;
+        }
+        return Math.max(minNameWidth, max + namePadding);
+    }
+
+    private void fitColumns(float nameWidth, float valueWidth) {
+        float stageW = panel.getScene() != null ? panel.getScene().getWidth() : Core.graphics.getWidth();
+        // Approximate non-column chrome: drag band, margins, icon+id column, paddings.
+        float fixed = 14f + 4f + 12f + 24f + iconSize + objectWidth + 6f + 6f + 20f;
+        float available = Math.max(minNameWidth + minValueWidth, stageW * 0.5f - fixed);
+
+        float n = Math.max(minNameWidth, nameWidth);
+        float v = Math.max(minValueWidth, valueWidth);
+        float total = n + v;
+
+        if (total > available) {
+            float excess = total - available;
+            if (n > v) {
+                float reduce = Math.min(excess, n - v);
+                n -= reduce;
+                excess -= reduce;
+            } else if (v > n) {
+                float reduce = Math.min(excess, v - n);
+                v -= reduce;
+                excess -= reduce;
+            }
+            if (excess > 0) {
+                float minTotal = minNameWidth + minValueWidth;
+                float shrinkable = (n + v) - minTotal;
+                if (shrinkable > 0) {
+                    float ratio = Math.max(0f, 1f - excess / shrinkable);
+                    n = minNameWidth + (n - minNameWidth) * ratio;
+                    v = minValueWidth + (v - minValueWidth) * ratio;
+                } else {
+                    n = minNameWidth;
+                    v = minValueWidth;
+                }
+            }
+        }
+
+        computedNameWidth = Math.max(minNameWidth, n);
+        computedValueWidth = Math.max(minValueWidth, v);
     }
 
     private static int findIndex(VariableValues view, Object key) {
