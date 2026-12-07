@@ -27,7 +27,7 @@ public interface VariableValues {
      * whether this is a live view or a snapshot. It is used to keep the marks made in the vars
      * dialog attached to the same variable as the view changes.</p>
      */
-    String variableKey(int index);
+    Object variableKey(int index);
 
     String formatted(int index, boolean hex, int significantDigits);
     String clipboard(int index, boolean hex);

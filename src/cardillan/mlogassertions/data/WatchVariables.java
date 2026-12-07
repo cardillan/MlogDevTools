@@ -16,13 +16,13 @@ public class WatchVariables implements AuxiliaryData {
     public static int counter = 0;
 
     /** Marked variable keys, in the order they were marked. */
-    public final OrderedSet<String> keys = new OrderedSet<>();
+    public final OrderedSet<Object> keys = new OrderedSet<>();
     public final int index = ++counter;
 
-    public WatchVariables(Senseable object) {
+    public WatchVariables(Senseable entity) {
     }
 
-    public boolean isMarked(String key) {
+    public boolean isMarked(Object key) {
         return keys.contains(key);
     }
 
@@ -32,7 +32,7 @@ public class WatchVariables implements AuxiliaryData {
      * @return {@code true} if the variable is marked after this call, {@code false} if it was
      * unmarked.
      */
-    public boolean toggle(String key) {
+    public boolean toggle(Object key) {
         if (keys.remove(key)) return false;
         keys.add(key);
         return true;
@@ -43,7 +43,7 @@ public class WatchVariables implements AuxiliaryData {
     }
 
     @Override
-    public AuxiliaryData reset(Senseable object) {
+    public AuxiliaryData reset(Senseable entity) {
         // A recompiled processor usually keeps most of its variable names. Keep the marks so
         // those variables stay marked; unmatched keys are simply ignored by the view.
         return this;

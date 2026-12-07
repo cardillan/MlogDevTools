@@ -121,14 +121,14 @@ public class AuxiliaryStore {
         return instance;
     }
 
-    public static void reset(Senseable object) {
-        AuxiliaryStore instance = auxiliaryStore.get(object);
+    public static void reset(Senseable entity) {
+        AuxiliaryStore instance = auxiliaryStore.get(entity);
         if (instance != null) {
-            instance.resetData(object);
-            if (object instanceof LogicBlock.LogicBuild build && Core.settings.getBool(Constants.generateSystemLogs, true)) {
+            instance.resetData(entity);
+            if (entity instanceof LogicBlock.LogicBuild build && Core.settings.getBool(Constants.generateSystemLogs, true)) {
                 LogMessages.addSystemMessage(Log.LogLevel.info, build, Core.bundle.get("mlogdevtools.processor.reset"));
             } else {
-                if (instance.isEmpty()) auxiliaryStore.remove(object);
+                if (instance.isEmpty()) auxiliaryStore.remove(entity);
             }
         }
     }
@@ -155,12 +155,12 @@ public class AuxiliaryStore {
     private final AuxiliaryData[] data = new AuxiliaryData[types];
     private int size = 0;
 
-    /// Called when the object in question has been reset: reconfigured or recompiled
-    private void resetData(Senseable object) {
+    /// Called when the entity in question has been reset: reconfigured or recompiled
+    private void resetData(Senseable entity) {
         size = 0;
         for (int i = 0; i < types; i++) {
             if (data[i] != null) {
-                data[i] = data[i].reset(object);
+                data[i] = data[i].reset(entity);
                 if (data[i] != null) size++;
             }
         }

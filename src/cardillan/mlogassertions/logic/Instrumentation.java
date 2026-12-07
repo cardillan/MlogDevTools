@@ -84,8 +84,8 @@ public class Instrumentation implements AuxiliaryData {
     }
 
     @Override
-    public AuxiliaryData reset(Senseable object) {
-        LogicBuild build = (LogicBuild) object;
+    public AuxiliaryData reset(Senseable entity) {
+        LogicBuild build = (LogicBuild) entity;
         if (instructions == build.executor.instructions) return this;
 
         Instrumentation instrumentation = new Instrumentation(build);

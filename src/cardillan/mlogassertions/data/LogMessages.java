@@ -80,7 +80,7 @@ public class LogMessages {
         }
 
         @Override
-        public AuxiliaryData reset(Senseable object) {
+        public AuxiliaryData reset(Senseable entity) {
             if (Core.settings.getBool(Constants.clearLogOnRestart, true)) {
                 messages.clear();
             }

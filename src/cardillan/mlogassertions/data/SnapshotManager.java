@@ -163,7 +163,7 @@ public class SnapshotManager {
         }
 
         @Override
-        public AuxiliaryData reset(Senseable object) {
+        public AuxiliaryData reset(Senseable entity) {
             return this;
         }
 

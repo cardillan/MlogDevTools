@@ -59,20 +59,16 @@ public class WatchWindow {
     private static Drawable bgEven;
     private static Drawable bgOdd;
 
-    private static final Comparator<Entry> entryComparator = (a, b) -> {
-        int result = Integer.compare(typeRank(a.object), typeRank(b.object));
-        if (result != 0) return result;
-        result = Integer.compare(entityId(a), entityId(b));
-        if (result != 0) return result;
-        return Integer.compare(a.order, b.order);
-    };
+    private static final Comparator<Entry> entryComparator =
+            Comparator.comparingInt((Entry a) -> typeRank(a.object))
+            .thenComparingInt(WatchWindow::entityId)
+            .thenComparingInt(a -> a.order);
 
     private static WatchWindow instance;
 
     private final Table panel = new Table(Tex.button);
     private final Table rowsTable = new Table();
     private final Seq<Entry> entries = new Seq<>();
-    private final Seq<Entry> previous = new Seq<>();
     private final Seq<Row> rows = new Seq<>();
 
     private boolean compact;
@@ -96,8 +92,8 @@ public class WatchWindow {
         });
     }
 
-    public static WatchWindow getInstance() {
-        return instance;
+    public WatchWindow() {
+        rebuild();
     }
 
     public static void toggle() {
@@ -106,10 +102,13 @@ public class WatchWindow {
         }
     }
 
-    public static void onVariableMarked() {
+    public static void onVariableMarked(boolean added) {
         if (instance != null) {
-            instance.userHidden = false;
-            instance.counter = Float.MAX_VALUE;
+            instance.rebuild();
+            if (added) {
+                instance.userHidden = false;
+                instance.counter = Float.MAX_VALUE;
+            }
         }
     }
 
@@ -266,58 +265,23 @@ public class WatchWindow {
     }
 
     private void refresh() {
-        if ((counter += Time.delta) < VarsDialog.updateFrequency) return;
-        counter = 0f;
-
-        entries.clear();
-        AuxiliaryStore.each(AuxiliaryStore.watchVariables, this::collectEntries);
-        entries.sort(entryComparator);
-
-        boolean paused = Vars.state.isPaused();
-        for (int i = 0; i < entries.size; i++) {
-            Entry entry = entries.get(i);
-            Entry prev = findPrevious(previous, entry.object, entry.key);
-            if (prev != null) {
-                boolean changed = !Objects.equals(entry.objval, prev.objval)
-                        || Double.compare(entry.numval, prev.numval) != 0;
-                if (changed) {
-                    entry.updated = true;
-                } else if (!paused) {
-                    entry.updated = false;
-                } else {
-                    entry.updated = prev.updated;
-                }
-            } else {
-                entry.updated = false;
-            }
-        }
+        if (Vars.state.isPaused()) return;
 
         boolean nowCompact = LCanvas.isCompact();
         boolean compactChanged = nowCompact != compact;
         compact = nowCompact;
-
-        if (!compactChanged && sameStructure(entries, previous)) {
-            for (int i = 0; i < rows.size; i++) {
-                rows.get(i).set(entries.get(i));
-            }
-        } else {
+        if (compactChanged) {
             rebuild();
         }
 
-        previous.clear();
-        previous.addAll(entries);
+        if ((counter += Time.delta) < VarsDialog.updateFrequency) return;
+        counter = 0f;
+
+        for (int i = 0; i < entries.size; i++) {
+            rows.get(i).setValue(entries.get(i).update());
+        }
 
         updateVisibility();
-    }
-
-    private static Entry findPrevious(Seq<Entry> previous, Senseable object, String key) {
-        for (int i = 0; i < previous.size; i++) {
-            Entry e = previous.get(i);
-            if (e.object == object && e.key.equals(key)) {
-                return e;
-            }
-        }
-        return null;
     }
 
     private void collectEntries(Senseable object, WatchVariables watchVariables) {
@@ -332,7 +296,7 @@ public class WatchWindow {
 
         TextureRegion icon = view.icon();
         int order = 0;
-        for (String key : watchVariables.keys) {
+        for (Object key : watchVariables.keys) {
             int index = findIndex(view, key);
             if (index >= 0) {
                 String name = view.label(index, VarsDialog.hex).trim();
@@ -342,25 +306,17 @@ public class WatchWindow {
                 }
                 Object objval = view.obj(index);
                 double numval = view.num(index);
-                entries.add(new Entry(watchVariables.index, object, key, order, icon, name, value, objval, numval));
+                entries.add(new Entry(watchVariables.index, object, key, order, icon, view, index, name, value, objval, numval));
             }
             order++;
         }
     }
 
-    private static boolean sameStructure(Seq<Entry> a, Seq<Entry> b) {
-        if (a.size != b.size) return false;
-        for (int i = 0; i < a.size; i++) {
-            Entry ea = a.get(i);
-            Entry eb = b.get(i);
-            if (ea.object != eb.object || !ea.key.equals(eb.key)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     private void rebuild() {
+        entries.clear();
+        AuxiliaryStore.each(AuxiliaryStore.watchVariables, this::collectEntries);
+        entries.sort(entryComparator);
+
         rowsTable.clear();
         rows.clear();
 
@@ -419,25 +375,20 @@ public class WatchWindow {
                 });
             }).growX().left().row();
 
-            row.set(entry);
+            row.setValue(entry);
             rows.add(row);
         }
     }
 
-    private static int findIndex(VariableValues view, String key) {
-        if (view instanceof MemoryVars) {
-            try {
-                int index = Integer.parseInt(key);
-                return index >= 0 && index < view.size() ? index : -1;
-            } catch (NumberFormatException e) {
-                return -1;
-            }
-        }
+    private static int findIndex(VariableValues view, Object key) {
+        if (key instanceof Integer i) return i;
+
         for (int i = 0; i < view.size(); i++) {
             if (key.equals(view.variableKey(i))) {
                 return i;
             }
         }
+
         return -1;
     }
 
@@ -463,25 +414,46 @@ public class WatchWindow {
     private static class Entry {
         final int watchIndex;
         final Senseable object;
-        final String key;
+        final Object key;
         final int order;
         final TextureRegion icon;
+        final VariableValues view;
+        final int index;
         final String name;
-        final String value;
-        final Object objval;
-        final double numval;
+        String value;
+        Object objval;
+        double numval;
         boolean updated;
 
-        Entry(int watchIndex, Senseable object, String key, int order, TextureRegion icon, String name, String value, Object objval, double numval) {
+        Entry(int watchIndex, Senseable object, Object key, int order, TextureRegion icon, VariableValues view, int index, String name, String value, Object objval, double numval) {
             this.watchIndex = watchIndex;
             this.object = object;
             this.key = key;
             this.order = order;
             this.icon = icon;
+            this.view = view;
+            this.index = index;
             this.name = name;
             this.value = value;
             this.objval = objval;
             this.numval = numval;
+        }
+
+        Entry update() {
+            double numval = view.num(index);
+            Object objval = view.obj(index);
+            if (numval != this.numval || objval != this.objval) {
+                this.numval = numval;
+                this.objval = objval;
+                updated = true;
+                value = view.formatted(index, VarsDialog.hex, VarsDialog.fullPrecision ? 16 : VarsDialog.significantDigits);
+                if (view.type(index) == ValueType.string) {
+                    value = VarsDialog.escape(value);
+                }
+            } else {
+                updated = false;
+            }
+            return this;
         }
     }
 
@@ -490,7 +462,7 @@ public class WatchWindow {
         EllipsisLabel value;
         Senseable object;
 
-        void set(Entry entry) {
+        void setValue(Entry entry) {
             this.object = entry.object;
             name.setText(entry.name);
             value.setText(entry.value);

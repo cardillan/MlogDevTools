@@ -361,7 +361,7 @@ public class VarsDialog extends BaseDialog {
                         Color varColor = Pal.gray;
                         float stub = 8f, mul = 0.5f, pad = 4;
 
-                        String key = view.variableKey(index);
+                        Object key = view.variableKey(index);
 
                         t.add(new Image(Tex.whiteui, varColor.cpy().mul(mul))).width(stub);
                         Image nameBackground = new Image(Tex.whiteui, varColor);
@@ -395,13 +395,14 @@ public class VarsDialog extends BaseDialog {
                         namePlate.addListener(new ClickListener() {
                             @Override
                             public void clicked(InputEvent event, float x, float y) {
-                                AuxiliaryStore.store(view.entity(), AuxiliaryStore.watchVariables, marks -> {
-                                    if (marks.toggle(key)) {
+                                AuxiliaryStore.store(view.entity(), AuxiliaryStore.watchVariables, watches -> {
+                                    boolean added = watches.toggle(key);
+                                    if (added) {
                                         if (MapIndicators.mapOverlays == MapIndicators.MapOverlays.none) {
                                             MapIndicators.mapOverlays = MapIndicators.MapOverlays.watchIndex;
                                         }
-                                        WatchWindow.onVariableMarked();
                                     }
+                                    WatchWindow.onVariableMarked(added);
                                 });
                             }
                         });
@@ -492,7 +493,7 @@ public class VarsDialog extends BaseDialog {
         addCloseListener();
     }
 
-    private static boolean isMarked(Senseable entity, String key) {
+    private static boolean isMarked(Senseable entity, Object key) {
         WatchVariables marks = AuxiliaryStore.get(entity, AuxiliaryStore.watchVariables);
         return marks != null && marks.isMarked(key);
     }

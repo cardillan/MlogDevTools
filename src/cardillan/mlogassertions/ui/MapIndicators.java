@@ -423,7 +423,7 @@ public class MapIndicators {
         }
 
         @Override
-        public AuxiliaryData reset(Senseable object) {
+        public AuxiliaryData reset(Senseable entity) {
             // Remove everything on reset
             return null;
         }
