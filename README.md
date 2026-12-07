@@ -44,6 +44,7 @@ The **Vars** screen has been enhanced:
 * Option to choose between formatting the numbers in hexadecimal or decimal base (including memory cell addresses).
 * Option to sort variables by name or revert to their original order.
 * Option to hide temporary variables and processor links.
+* A search field for filtering variables/properties by name (available for processor and property views; memory cells have no text names).
 * Commands to copy the variable list or the contents of the text buffer to the clipboard (in previous versions of this mod, these buttons have been included directly on the processor screen) or to write it into a file.
 
 By clicking the variable name, the given variable is added to (or removed from) a [Watch window](#watch-window). Values of these variables can be seen live on the map.
