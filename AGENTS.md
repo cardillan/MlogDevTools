@@ -46,6 +46,10 @@ Mlog Dev Tools is a **Mindustry Java mod** (formerly Mlog Assertions). Single Gr
 - Reflection works on Android because game/mod classes are not in named JDK modules, but `getDeclaredFields()` order is unspecified and can differ from desktop. Code that maps `LVar` fields by reflection order (instrumentation snapshots) must not assume desktop ordering.
 - Do not assume that a successful desktop `jar` proves Android compatibility.
 
+## Local references
+
+- Mindustry source checkout: `C:\Home\Anuken\Mindustry`. This mod targets `v160.5` (see `build.gradle.kts`); use a matching Mindustry tag/commit when verifying version-specific APIs or reflection targets.
+
 ## Conventions / gotchas
 
 - User-facing strings are in `assets/bundles/bundle.properties`; update `bundle_zh_CN.properties` when adding or changing them.
