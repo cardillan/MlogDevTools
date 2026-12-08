@@ -41,6 +41,7 @@ public class VarsDialog extends BaseDialog {
 
     public static boolean hex = Core.settings.getBool(Constants.varsHexadecimal, false);
     public static boolean sorted = Core.settings.getBool(Constants.varsSorted, true);
+    public static boolean pinWatches = Core.settings.getBool(Constants.varsPinWatches, true);
     public static boolean filtered = Core.settings.getBool(Constants.varsHideTemps, false);
     public static boolean hideLinks = Core.settings.getBool(Constants.varsHideLinks, false);
     public static boolean fullPrecision = Core.settings.getBool(Constants.varsFullPrecision, false);
@@ -59,6 +60,7 @@ public class VarsDialog extends BaseDialog {
     private float[] counter;
     private boolean[] updated;
     private int length;
+    private Table varsTable;
 
     boolean wasPortrait, compact, paused;
     int rows, cols;
@@ -381,112 +383,7 @@ public class VarsDialog extends BaseDialog {
 
         cont.pane(p -> {
             p.margin(10f).marginTop(0f);
-            p.table(Tex.button, t -> {
-                t.defaults().fillX().height(45f);
-                length = view.size();
-                cols = cols();
-                rows = (length + cols - 1) / cols;
-
-                for (int row = 0; row < rows; row++) {
-                    for (int col = 0; col < cols; col++) {
-                        int index = col * rows + row;
-                        if (index >= length) break;
-
-                        Color varColor = Pal.gray;
-                        float stub = 8f, mul = 0.5f, pad = 4;
-
-                        Object key = view.variableKey(index);
-
-                        t.add(new Image(Tex.whiteui, varColor.cpy().mul(mul))).width(stub);
-                        Image nameBackground = new Image(Tex.whiteui, varColor);
-                        Label nameLabel = new Label(() -> view.label(index, hex)) {{
-                            setAlignment(Align.center);
-                            setColor(Pal.accent);
-                            setStyle(Styles.outlineLabel);
-                        }};
-                        // Overlaid on the name plate instead of being laid out beside it, so long
-                        // names are unaffected and short ones do not get a wider plate.
-                        Image nameMark = new Image(Icon.zoom, Scaling.none, Align.right) {
-                            @Override
-                            public float getPrefWidth() {
-                                return 0f;
-                            }
-
-                            @Override
-                            public float getPrefHeight() {
-                                return 0f;
-                            }
-                        };
-                        nameMark.setColor(Color.white);
-
-                        var namePlate = t.stack(nameBackground, nameMark, nameLabel).padRight(pad).get();
-                        nameMark.visible(() -> isMarked(view.entity(), key));
-                        namePlate.update(() -> {
-                            boolean marked = isMarked(view.entity(), key);
-                            nameBackground.setColor(marked ? Pal.accentBack : varColor);
-                            nameLabel.setColor(marked ? Color.white : Pal.accent);
-                        });
-                        namePlate.addListener(new ClickListener() {
-                            @Override
-                            public void clicked(InputEvent event, float x, float y) {
-                                AuxiliaryStore.store(view.entity(), AuxiliaryStore.watchVariables, watches -> {
-                                    boolean added = watches.toggle(key);
-                                    if (added) {
-                                        if (MapIndicators.mapOverlays == MapIndicators.MapOverlays.none) {
-                                            MapIndicators.mapOverlays = MapIndicators.MapOverlays.watchIndex;
-                                        }
-                                    }
-                                    WatchWindow.onVariableMarked(added);
-                                });
-                            }
-                        });
-
-                        t.add(new Image(Tex.whiteui, Pal.gray.cpy().mul(mul))).width(stub);
-                        EllipsisLabel valueLabel = new EllipsisLabel("");
-                        valueLabel.act(1f);
-                        valueLabel.maxLines(2);
-                        t.table(Tex.pane, out -> out.add(valueLabel).style(Styles.outlineLabel)
-                                .padLeft(4).padRight(4).width(compact ? 140f : 220f)).padRight(pad);
-
-                        ValueType valueType = view.type(index);
-                        Image halfShade = t.add(new Image(Tex.whiteui, valueType.darkShade)).width(stub).get();
-                        Image fullShade = new Image(Tex.whiteui, valueType.shade);
-                        Label typeLabel = new Label("");
-                        typeLabel.setAlignment(Align.center);
-                        typeLabel.setStyle(Styles.outlineLabel);
-                        t.stack(fullShade, typeLabel).minWidth(120f).get();
-
-                        valueLabel.update(() -> {
-                            if ((counter[index] += Time.delta) >= updateFrequency) {
-                                Object objval = view.obj(index);
-                                double numval = view.num(index);
-                                if (counter[index] >= reset || objval != lastObject[index] || numval != lastMemory[index]) {
-                                    lastObject[index] = objval;
-                                    lastMemory[index] = numval;
-
-                                    String text = view.formatted(index, hex, fullPrecision ? 16 : significantDigits);
-                                    ValueType type = view.type(index);
-                                    valueLabel.setText(type == ValueType.string ? escape(text) : text);
-                                    valueLabel.setAlignment(alignment);
-                                    typeLabel.setText(type.paddedTitle);
-
-                                    halfShade.setColor(type.darkShade);
-                                    fullShade.setColor(type.shade);
-
-                                    updated[index] = counter[index] < reset;
-                                    valueLabel.setColor(updated[index] ? Pal.accent : Color.white);
-                                } else if (!paused) {
-                                    updated[index] = false;
-                                    valueLabel.setColor(Color.white);
-                                }
-                                counter[index] = 0f;
-                            }
-                        });
-                    }
-                    t.row();
-                    t.add().growX().colspan(6).height(4).row();
-                }
-            });
+            varsTable = p.table(Tex.button, this::populateVarsTable).get();
         });
 
         // Dialog buttons
@@ -525,6 +422,155 @@ public class VarsDialog extends BaseDialog {
 
         wasPortrait = Core.graphics.isPortrait();
         addCloseListener();
+    }
+
+    private void rebuildVarsTable() {
+        if (varsTable != null) {
+            if (counter != null) {
+                Arrays.fill(counter, reset);
+            }
+            varsTable.clearChildren();
+            populateVarsTable(varsTable);
+        }
+    }
+
+    private void populateVarsTable(Table t) {
+        VariableValues view = snapshots.view();
+        length = view.size();
+        cols = cols();
+        rows = (length + cols - 1) / cols;
+        compact = LCanvas.isCompact();
+
+        if (counter == null || length > counter.length) {
+            counter = new float[length];
+            lastObject = new Object[length];
+            lastMemory = new double[length];
+            updated = new boolean[length];
+            Arrays.fill(counter, reset);
+        }
+
+        int[] indices = new int[length];
+        int pos = 0;
+        if (pinWatches) {
+            for (int i = 0; i < length; i++) {
+                if (isMarked(view.entity(), view.variableKey(i))) {
+                    indices[pos++] = i;
+                }
+            }
+            for (int i = 0; i < length; i++) {
+                if (!isMarked(view.entity(), view.variableKey(i))) {
+                    indices[pos++] = i;
+                }
+            }
+        } else {
+            for (int i = 0; i < length; i++) {
+                indices[pos++] = i;
+            }
+        }
+
+        t.defaults().fillX().height(45f);
+
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < cols; col++) {
+                int slot = col * rows + row;
+                if (slot >= length) break;
+                int index = indices[slot];
+
+                Color varColor = Pal.gray;
+                float stub = 8f, mul = 0.5f, pad = 4;
+
+                Object key = view.variableKey(index);
+
+                t.add(new Image(Tex.whiteui, varColor.cpy().mul(mul))).width(stub);
+                Image nameBackground = new Image(Tex.whiteui, varColor);
+                Label nameLabel = new Label(() -> view.label(index, hex)) {{
+                    setAlignment(Align.center);
+                    setColor(Pal.accent);
+                    setStyle(Styles.outlineLabel);
+                }};
+                // Overlaid on the name plate instead of being laid out beside it, so long
+                // names are unaffected and short ones do not get a wider plate.
+                Image nameMark = new Image(Icon.zoom, Scaling.none, Align.right) {
+                    @Override
+                    public float getPrefWidth() {
+                        return 0f;
+                    }
+
+                    @Override
+                    public float getPrefHeight() {
+                        return 0f;
+                    }
+                };
+                nameMark.setColor(Color.white);
+
+                var namePlate = t.stack(nameBackground, nameMark, nameLabel).padRight(pad).get();
+                nameMark.visible(() -> isMarked(view.entity(), key));
+                namePlate.update(() -> {
+                    boolean marked = isMarked(view.entity(), key);
+                    nameBackground.setColor(marked ? Pal.accentBack : varColor);
+                    nameLabel.setColor(marked ? Color.white : Pal.accent);
+                });
+                namePlate.addListener(new ClickListener() {
+                    @Override
+                    public void clicked(InputEvent event, float x, float y) {
+                        AuxiliaryStore.store(view.entity(), AuxiliaryStore.watchVariables, watches -> {
+                            boolean added = watches.toggle(key);
+                            if (added) {
+                                if (MapIndicators.mapOverlays == MapIndicators.MapOverlays.none) {
+                                    MapIndicators.mapOverlays = MapIndicators.MapOverlays.watchIndex;
+                                }
+                            }
+                            WatchWindow.onVariableMarked(added);
+                        });
+                        rebuildVarsTable();
+                    }
+                });
+
+                t.add(new Image(Tex.whiteui, Pal.gray.cpy().mul(mul))).width(stub);
+                EllipsisLabel valueLabel = new EllipsisLabel("");
+                valueLabel.act(1f);
+                valueLabel.maxLines(2);
+                t.table(Tex.pane, out -> out.add(valueLabel).style(Styles.outlineLabel)
+                        .padLeft(4).padRight(4).width(compact ? 140f : 220f)).padRight(pad);
+
+                ValueType valueType = view.type(index);
+                Image halfShade = t.add(new Image(Tex.whiteui, valueType.darkShade)).width(stub).get();
+                Image fullShade = new Image(Tex.whiteui, valueType.shade);
+                Label typeLabel = new Label("");
+                typeLabel.setAlignment(Align.center);
+                typeLabel.setStyle(Styles.outlineLabel);
+                t.stack(fullShade, typeLabel).minWidth(120f).get();
+
+                valueLabel.update(() -> {
+                    if ((counter[index] += Time.delta) >= updateFrequency) {
+                        Object objval = view.obj(index);
+                        double numval = view.num(index);
+                        if (counter[index] >= reset || objval != lastObject[index] || numval != lastMemory[index]) {
+                            lastObject[index] = objval;
+                            lastMemory[index] = numval;
+
+                            String text = view.formatted(index, hex, fullPrecision ? 16 : significantDigits);
+                            ValueType type = view.type(index);
+                            valueLabel.setText(type == ValueType.string ? escape(text) : text);
+                            valueLabel.setAlignment(alignment);
+                            typeLabel.setText(type.paddedTitle);
+
+                            halfShade.setColor(type.darkShade);
+                            fullShade.setColor(type.shade);
+
+                            updated[index] = counter[index] < reset;
+                            valueLabel.setColor(updated[index] ? Pal.accent : Color.white);
+                        } else if (!paused) {
+                            updated[index] = false;
+                            valueLabel.setColor(Color.white);
+                        }
+                        counter[index] = 0f;
+                    }
+                });
+            }
+            t.row();
+            t.add().growX().colspan(cols * 6).height(4).row();
+        }
     }
 
     private static boolean isMarked(Senseable entity, Object key) {
@@ -611,6 +657,10 @@ public class VarsDialog extends BaseDialog {
                 ButtonGroup<TextButton> sortedGroup = new ButtonGroup<>();
                 t.button(Core.bundle.get("mlogdevtools.vars.sorted"), style, () -> updateView(Constants.varsSorted, sorted = true)).name(s("sorted")).group(sortedGroup).checked(sorted);
                 t.button(Core.bundle.get("mlogdevtools.vars.unsorted"), style, () -> updateView(Constants.varsSorted, sorted = false)).name(s("unsorted")).group(sortedGroup).checked(!sorted);
+                t.row();
+                ButtonGroup<TextButton> watchesGroup = new ButtonGroup<>();
+                t.button(Core.bundle.get("mlogdevtools.vars.pinwatches"), style, () -> updateView(Constants.varsPinWatches, pinWatches = true)).name(s("showlinks")).group(watchesGroup).checked(pinWatches);
+                t.button(Core.bundle.get("mlogdevtools.vars.unpinwatches"), style, () -> updateView(Constants.varsPinWatches, pinWatches = false)).name(s("hidelinks")).group(watchesGroup).checked(!pinWatches);
                 t.row();
                 ButtonGroup<TextButton> tempsGroup = new ButtonGroup<>();
                 t.button(Core.bundle.get("mlogdevtools.vars.showall"), style, () -> updateView(Constants.varsHideTemps, filtered = false)).name(s("showall")).group(tempsGroup).checked(!filtered);
@@ -766,7 +816,7 @@ public class VarsDialog extends BaseDialog {
                 Core.scene.setKeyboardFocus(searchField);
             }
         } else {
-            Arrays.fill(counter, reset);
+            rebuildVarsTable();
         }
     }
 
@@ -776,7 +826,7 @@ public class VarsDialog extends BaseDialog {
         if (snapshots.view().size() != length) {
             setup();
         } else {
-            Arrays.fill(counter, reset);
+            rebuildVarsTable();
         }
     }
 }

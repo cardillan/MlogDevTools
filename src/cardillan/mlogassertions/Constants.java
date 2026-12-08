@@ -36,6 +36,7 @@ public class Constants {
     public static final String varsSignificantDigits = "mlogdevtools-vars-significant-digits";
     public static final String varsHexadecimal = "mlogdevtools-vars-hexadecimal";
     public static final String varsSorted = "mlogdevtools-vars-sorted";
+    public static final String varsPinWatches = "mlogdevtools-vars-pin-watches";
     public static final String varsHideTemps = "mlogdevtools-vars-hide-temps";
     public static final String varsHideLinks = "mlogdevtools-vars-hide-links";
     public static final String varsFullPrecision = "mlogdevtools-vars-full-precision";
