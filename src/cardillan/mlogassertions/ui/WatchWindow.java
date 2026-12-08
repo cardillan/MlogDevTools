@@ -22,7 +22,10 @@ import arc.util.Scaling;
 import arc.util.Time;
 import cardillan.mlogassertions.Constants;
 import cardillan.mlogassertions.auxiliary.AuxiliaryStore;
-import cardillan.mlogassertions.data.*;
+import cardillan.mlogassertions.data.SnapshotManager;
+import cardillan.mlogassertions.data.ValueType;
+import cardillan.mlogassertions.data.VariableValues;
+import cardillan.mlogassertions.data.WatchVariables;
 import mindustry.Vars;
 import mindustry.game.EventType;
 import mindustry.gen.Building;
@@ -35,7 +38,6 @@ import mindustry.ui.Styles;
 import mindustry.world.blocks.logic.LogicBlock.LogicBuild;
 
 import java.util.Comparator;
-import java.util.Objects;
 
 /**
  * A HUD fragment shown on the map that displays variables marked in the {@link VarsDialog}.
@@ -49,6 +51,8 @@ import java.util.Objects;
  * </p>
  */
 public class WatchWindow {
+    public static boolean inspecting = false;
+
     private static final float iconSize = 20f;
     private static final float objectWidth = 70f;
     private static final float minNameWidth = 60f;
@@ -370,6 +374,10 @@ public class WatchWindow {
                 rebuild();
             }).size(28f).get();
             collapse.update(() -> collapse.setChecked(!rowsCollapsed));
+
+            ImageButton inspect = toolbar.button(Icon.menuSmall, Styles.clearTogglei, () -> inspecting = !inspecting).size(28f).get();
+            inspect.update(() -> inspect.setChecked(inspecting));
+
             content.add(toolbar).left().row();
         }
 

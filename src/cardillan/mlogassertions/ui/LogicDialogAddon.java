@@ -20,7 +20,6 @@ import mindustry.Vars;
 import mindustry.core.GameState;
 import mindustry.entities.Units;
 import mindustry.game.EventType.Trigger;
-import mindustry.gen.Building;
 import mindustry.gen.Icon;
 import mindustry.gen.Unit;
 import mindustry.logic.GlobalVarsDialog;
@@ -30,7 +29,6 @@ import mindustry.ui.dialogs.BaseDialog;
 import mindustry.world.Tile;
 import mindustry.world.blocks.logic.LogicBlock;
 import mindustry.world.blocks.logic.SwitchBlock;
-import mindustry.world.blocks.units.UnitBlock;
 
 import java.lang.reflect.Field;
 
@@ -105,7 +103,7 @@ public class LogicDialogAddon {
         GestureListener listener = new GestureListener() {
             @Override
             public boolean tap(float x, float y, int count, KeyCode button) {
-                return count == 3 && openVarsAtCoordinates(x, y, true);
+                return count == (WatchWindow.inspecting ? 1 : 3) && openVarsAtCoordinates(x, y, !WatchWindow.inspecting);
             }
         };
 

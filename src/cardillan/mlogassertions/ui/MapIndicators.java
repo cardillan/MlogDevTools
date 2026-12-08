@@ -97,8 +97,10 @@ public class MapIndicators {
 
             if (mapOverlays == MapOverlays.watchIndex) {
                 AuxiliaryStore.each(AuxiliaryStore.watchVariables, (b, w) -> {
-                    if (b instanceof Building block) drawOverlay(block, Colors.get("GREEN"), w.index, "" + (char)59530);
-                    if (b instanceof Unit unit) drawOverlay(unit, Color.salmon, w.index, "" + (char)59530);
+                    if (w.keys.size > 0) {
+                        if (b instanceof Building block) drawOverlay(block, Colors.get("GREEN"), w.index, "" + (char)59530);
+                        if (b instanceof Unit unit) drawOverlay(unit, Color.salmon, w.index, "" + (char)59530);
+                    }
                 });
             } else if (mapOverlays == MapOverlays.updateOrder) {
                 for (int i = 0; i < MapIndex.processors.size; i++) {
