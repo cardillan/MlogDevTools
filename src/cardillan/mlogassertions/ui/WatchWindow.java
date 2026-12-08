@@ -15,6 +15,7 @@ import arc.scene.event.Touchable;
 import arc.scene.style.Drawable;
 import arc.scene.style.TextureRegionDrawable;
 import arc.scene.ui.Image;
+import arc.scene.ui.ImageButton;
 import arc.scene.ui.layout.Table;
 import arc.struct.Seq;
 import arc.util.Scaling;
@@ -74,11 +75,15 @@ public class WatchWindow {
 
     private final Table panel = new Table(Tex.button);
     private final Table rowsTable = new Table();
+    private final Table content = new Table();
+    private final Table toolbar = new Table();
     private final Seq<Entry> entries = new Seq<>();
     private final Seq<Row> rows = new Seq<>();
 
+    public static boolean alwaysVisible = Vars.mobile;
     private boolean dragging;
     private boolean userHidden;
+    private boolean rowsCollapsed;
     private float counter = Float.MAX_VALUE;
     private int lastWidth = -1;
     private int lastHeight = -1;
@@ -100,12 +105,15 @@ public class WatchWindow {
     }
 
     public WatchWindow() {
-        rebuild();
     }
 
     public static void toggle() {
         if (instance != null) {
-            instance.toggleVisibility();
+            if (alwaysVisible) {
+                instance.toggleRowsVisibility();
+            } else {
+                instance.toggleVisibility();
+            }
         }
     }
 
@@ -119,14 +127,34 @@ public class WatchWindow {
         }
     }
 
+    public static void onSettingChanged() {
+        if (instance != null) {
+            if (!alwaysVisible) {
+                instance.rowsCollapsed = false;
+            }
+            instance.rebuildContent();
+            instance.updateVisibility();
+        }
+    }
+
     public void toggleVisibility() {
-        if (entries.isEmpty()) return;
+        if (!alwaysVisible && entries.isEmpty()) return;
         userHidden = !userHidden;
         updateVisibility();
     }
 
+    public void toggleRowsVisibility() {
+        if (!alwaysVisible) return;
+        rowsCollapsed = !rowsCollapsed;
+        rebuild();
+    }
+
+    private boolean shouldShow() {
+        return !userHidden && Vars.ui.hudfrag.shown && (alwaysVisible || !entries.isEmpty());
+    }
+
     private void updateVisibility() {
-        panel.visible = !userHidden && !entries.isEmpty() && Vars.ui.hudfrag.shown;
+        panel.visible = shouldShow();
         updatePosition();
     }
 
@@ -202,13 +230,16 @@ public class WatchWindow {
         });
 
         parent.fill(t -> {
-            t.name = "marked-variables";
+            t.name = "watched-variables";
             t.touchable = Touchable.childrenOnly;
             t.top().left();
 
+            toolbar.touchable = Touchable.childrenOnly;
+
             panel.margin(6f);
             panel.add(dragBand).growY().width(14f).padRight(4f);
-            panel.add(rowsTable).top().left();
+            content.top().left();
+            panel.add(content).top().left();
             panel.visible = false;
             panel.touchable = Touchable.enabled;
             rowsTable.touchable = Touchable.childrenOnly;
@@ -219,6 +250,8 @@ public class WatchWindow {
                 refresh();
             });
         });
+
+        rebuildContent();
     }
 
     private void updatePosition() {
@@ -285,16 +318,18 @@ public class WatchWindow {
             }
         }
 
+        updateVisibility();
+
         if (Vars.state.isPaused()) return;
+        if (entries.isEmpty() || rows.isEmpty()) return;
 
         if ((counter += Time.delta) < VarsDialog.updateFrequency) return;
         counter = 0f;
 
-        for (int i = 0; i < entries.size; i++) {
+        int n = Math.min(entries.size, rows.size);
+        for (int i = 0; i < n; i++) {
             rows.get(i).setValue(entries.get(i).update());
         }
-
-        updateVisibility();
     }
 
     private void collectEntries(Senseable object, WatchVariables watchVariables) {
@@ -325,6 +360,23 @@ public class WatchWindow {
         }
     }
 
+    private void rebuildContent() {
+        toolbar.clear();
+        content.clear();
+
+        if (alwaysVisible) {
+            ImageButton collapse = toolbar.button(Icon.zoomSmall, Styles.clearTogglei, () -> {
+                rowsCollapsed = !rowsCollapsed;
+                rebuild();
+            }).size(28f).get();
+            collapse.update(() -> collapse.setChecked(!rowsCollapsed));
+            content.add(toolbar).left().row();
+        }
+
+        content.add(rowsTable).top().left().row();
+        rebuild();
+    }
+
     private void rebuild() {
         entries.clear();
         AuxiliaryStore.each(AuxiliaryStore.watchVariables, this::collectEntries);
@@ -332,6 +384,11 @@ public class WatchWindow {
 
         rowsTable.clear();
         rows.clear();
+
+        if (rowsCollapsed && alwaysVisible) {
+            updateVisibility();
+            return;
+        }
 
         float cellNameWidth = measureNameWidth();
         float cellValueWidth = defaultValueWidth;

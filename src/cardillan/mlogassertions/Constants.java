@@ -18,6 +18,7 @@ public class Constants {
     public static final String rulesAutoProfile = "rules.mlogdevtools.autoprofile";
 
     // Mod settings
+    public static final String showToolbox = "mlogdevtools-show-toolbox";
     public static final String tripleTapSpeed = "mlogdevtools-triple-tap-speed";
     public static final String overrideConfigMenu = "mlogdevtools-override-config-menu";
     public static final String leftConfigButton = "mlogdevtools-left-config-button";

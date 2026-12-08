@@ -54,6 +54,11 @@ public class Settings {
         Vars.ui.settings.addCategory(Core.bundle.get("mlogdevtools.mod.name"), Icon.wrench, t -> {
             category(t, "category-user-interface");
 
+            t.checkPref(Constants.showToolbox, Vars.mobile, b -> {
+                WatchWindow.alwaysVisible = b;
+                WatchWindow.onSettingChanged();
+            });
+
             t.sliderPref(Constants.tripleTapSpeed, 500, 0, 3000, 50,
                     i -> i == 0 ? bundle(Constants.tripleTapSpeed, "disabled") :
                             format(Constants.tripleTapSpeed, "delay", i),
@@ -169,6 +174,7 @@ public class Settings {
 
         VarsDialog.updateFrequency = Core.settings.getInt(Constants.variableUpdateFrequency);
         VarsDialog.significantDigits = Core.settings.getInt(Constants.varsSignificantDigits);
+        WatchWindow.alwaysVisible = Core.settings.getBool(Constants.showToolbox, Vars.mobile);
 
         LogMessages.maxMessages = Core.settings.getInt(Constants.logMessageLimit);
 
