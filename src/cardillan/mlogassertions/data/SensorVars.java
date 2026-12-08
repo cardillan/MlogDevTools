@@ -1,6 +1,7 @@
     package cardillan.mlogassertions.data;
 
     import arc.func.Cons;
+    import cardillan.mlogassertions.Text;
     import mindustry.Vars;
     import mindustry.ctype.Content;
     import mindustry.ctype.MappableContent;
@@ -161,8 +162,8 @@
     public void setView(boolean sorted, boolean filtered, boolean hideLinks, String search) {
         // Sensor vars have a fixed layout; only name filtering is supported.
         // Filtering is handled by rebuilding the view as a sparse selection.
-        String query = search == null ? "" : search.trim().toLowerCase();
-        if (query.isEmpty()) {
+        String[] tokens = Text.searchTokens(search);
+        if (tokens.length == 0) {
             // reset to full view
             // length/labels/contents represent full set; we use index mapping via view arrays
             viewLength = length;
@@ -172,7 +173,7 @@
 
         viewLength = 0;
         for (int i = 0; i < length; i++) {
-            if (labels[i].toLowerCase().contains(query)) {
+            if (Text.containsAnyToken(labels[i], tokens)) {
                 viewIndices[viewLength++] = i;
             }
         }

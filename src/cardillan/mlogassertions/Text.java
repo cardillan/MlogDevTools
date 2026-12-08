@@ -23,4 +23,21 @@ public final class Text {
         }
         return true;
     }
+
+    /** Splits a search query into lower-case tokens using spaces as separators. */
+    public static String[] searchTokens(String search) {
+        if (search == null) return new String[0];
+        String query = search.trim();
+        return query.isEmpty() ? new String[0] : query.toLowerCase().split("\\s+");
+    }
+
+    /** @return true if text contains any of the lower-case tokens as a substring, ignoring case. */
+    public static boolean containsAnyToken(String text, String[] tokens) {
+        if (tokens.length == 0) return true;
+        String lower = text.toLowerCase();
+        for (String token : tokens) {
+            if (lower.contains(token)) return true;
+        }
+        return false;
+    }
 }

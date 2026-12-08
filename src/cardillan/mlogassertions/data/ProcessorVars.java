@@ -3,6 +3,7 @@ package cardillan.mlogassertions.data;
 import arc.Core;
 import arc.func.Cons;
 import arc.func.Prov;
+import cardillan.mlogassertions.Text;
 import mindustry.logic.LExecutor;
 import mindustry.logic.LVar;
 import mindustry.world.blocks.logic.LogicBlock.LogicBuild;
@@ -167,7 +168,7 @@ public class ProcessorVars extends BaseVariableValues {
 
     @Override
     public void setView(boolean sorted, boolean filtered, boolean hideLinks, String search) {
-        String query = search == null ? "" : search.trim().toLowerCase();
+        String[] tokens = Text.searchTokens(search);
         length = 0;
         int sortStart = 0;
         for (int i = 0; i < data.length; i++) {
@@ -175,7 +176,7 @@ public class ProcessorVars extends BaseVariableValues {
             if (filtered && isTemp(data[i].name)) continue;
             if (hideLinks && data[i].constant && data[i].name.charAt(0) != '@') continue;
             if (selectedVars != null && i >= start && !foundVar(data[i], selectedVars)) continue;
-            if (!query.isEmpty() && !data[i].name.toLowerCase().contains(query)) continue;
+            if (!Text.containsAnyToken(data[i].name, tokens)) continue;
             view[length++] = data[i];
             if (i < start) sortStart = length;
         }
