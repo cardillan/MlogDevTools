@@ -14,6 +14,7 @@ import arc.util.Align;
 import arc.util.pooling.Pools;
 import cardillan.mlogassertions.Constants;
 import cardillan.mlogassertions.Settings;
+import cardillan.mlogassertions.Text;
 import cardillan.mlogassertions.auxiliary.AuxiliaryData;
 import cardillan.mlogassertions.auxiliary.AuxiliaryStore;
 import cardillan.mlogassertions.data.MapIndex;
@@ -328,7 +329,7 @@ public class MapIndicators {
 
         float width = widths[str.length()];
         if (width == 0) {
-            String str0 = "0".repeat(str.length());
+            String str0 = Text.zeros(str.length());
             l.setText(font, str0, color, textWidth, Align.left, true);
             widths[str.length()] = width = l.width;
         }
@@ -371,7 +372,7 @@ public class MapIndicators {
 
         float width = widths[str.length()];
         if (width == 0) {
-            String str0 = "0".repeat(str.length());
+            String str0 = Text.zeros(str.length());
             l.setText(font, str0, color, textWidth, Align.left, true);
             widths[str.length()] = width = l.width;
         }

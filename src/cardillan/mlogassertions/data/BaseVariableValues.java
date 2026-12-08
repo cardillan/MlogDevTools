@@ -2,6 +2,7 @@ package cardillan.mlogassertions.data;
 
 import arc.Core;
 import arc.graphics.g2d.TextureRegion;
+import cardillan.mlogassertions.Text;
 import mindustry.Vars;
 import mindustry.ctype.Content;
 import mindustry.ctype.MappableContent;
@@ -110,7 +111,7 @@ public abstract class BaseVariableValues implements VariableValues {
             if (num <= COLOR_LIMIT && num > 0) {
                 long color = Double.doubleToLongBits(num) & 0xFFFFFFFFL;
                 String str = Integer.toHexString((int) color);
-                if (str.length() < 8) str = s("0".repeat(8 - str.length()) + str);
+                if (str.length() < 8) str = s(Text.zeros(8 - str.length()) + str);
                 return s('%' + str + " [#" + str.substring(0, 6) + "]\ue86b");
             } else if ((long) num == num) {
                 return hex ? s("0x" + Long.toHexString((long) num).toUpperCase()) : Long.toString((long) num);

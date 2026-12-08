@@ -1,6 +1,7 @@
 package cardillan.mlogassertions.data;
 
 import arc.util.Strings;
+import cardillan.mlogassertions.Text;
 
 import java.util.regex.Pattern;
 
@@ -34,7 +35,7 @@ public class MemoryText {
                     //multilingual plane are encoded separately, keeping the literal in ASCII.
                     if (c < ' ' || c == 0x7f || Character.isSurrogate(c)) {
                         String hex = Integer.toHexString(c);
-                        result.append("\\u").append("0".repeat(4 - hex.length())).append(hex);
+                        result.append("\\u").append(Text.zeros(4 - hex.length())).append(hex);
                     } else {
                         result.append(c);
                     }
@@ -177,7 +178,7 @@ public class MemoryText {
      * @param data the variable source to be filled, or null to only check the table.
      * @return an error message listing the lines which could not be parsed, or null. */
     public static String read(String text, int capacity, VariableValues data) {
-        if (text == null || text.isBlank()) return null;
+        if (Text.isBlank(text)) return null;
 
         StringBuilder errors = new StringBuilder();
         String[] lines = text.replace("\r\n", "\n").replace('\r', '\n').split("\n");

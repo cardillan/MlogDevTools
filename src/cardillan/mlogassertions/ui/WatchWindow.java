@@ -59,10 +59,16 @@ public class WatchWindow {
     private static Drawable bgEven;
     private static Drawable bgOdd;
 
-    private static final Comparator<Entry> entryComparator =
-            Comparator.comparingInt((Entry a) -> typeRank(a.object))
-            .thenComparingInt(WatchWindow::entityId)
-            .thenComparingInt(a -> a.order);
+    //Explicit comparator instead of Comparator.comparingInt/thenComparingInt: those are
+    //Java 8 interface static/default methods. With --min-api 21, d8 desugars them into
+    //java.util.Comparator$-CC, which does not exist on Android (NoClassDefFoundError).
+    private static final Comparator<Entry> entryComparator = (a, b) -> {
+        int result = Integer.compare(typeRank(a.object), typeRank(b.object));
+        if (result != 0) return result;
+        result = Integer.compare(entityId(a), entityId(b));
+        if (result != 0) return result;
+        return Integer.compare(a.order, b.order);
+    };
 
     private static WatchWindow instance;
 
