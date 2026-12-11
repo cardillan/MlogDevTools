@@ -41,7 +41,9 @@ Mlog Dev Tools allows inspecting processor and memory variables and building/uni
 * Memory blocks: a button to open the **Memory** screen is available on the configuration menu for memory blocks too.
 * All buildings and units:
   * On desktop, it is possible to open the **Properties** (or **Vars**/**Memory**) screen by positioning the mouse cursor over a building or unit and pressing `I`. The actual key can be configured in Settings/Controls (Mlog Dev Tools section).
-  * On both desktop and mobile, the **Properties** screen can be opened by triple-tapping the building or unit, except switches.
+  * On both desktop and mobile, the **Properties** screen can be opened for all blocks/units except switches:
+    * by triple-tapping the building or unit,
+    * by a single tap when the **Inspect blocks/units** button is toggled in the toolbox.
 
 ## Vars screen
 
