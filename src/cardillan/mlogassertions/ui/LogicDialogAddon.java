@@ -20,6 +20,7 @@ import mindustry.Vars;
 import mindustry.core.GameState;
 import mindustry.entities.Units;
 import mindustry.game.EventType.Trigger;
+import mindustry.game.Team;
 import mindustry.gen.Icon;
 import mindustry.gen.Unit;
 import mindustry.logic.GlobalVarsDialog;
@@ -149,7 +150,8 @@ public class LogicDialogAddon {
         }
 
         Tile tile = Vars.world.tileWorld(world.x, world.y);
-        if (tile == null || tile.build == null || tile.build.team != Vars.player.team() || fromTaps && tile.build instanceof SwitchBlock.SwitchBuild) {
+        if (tile == null || tile.build == null || tile.build.team != Vars.player.team() && tile.build.team != Team.derelict
+                || fromTaps && tile.build instanceof SwitchBlock.SwitchBuild) {
             return false;
         }
 
