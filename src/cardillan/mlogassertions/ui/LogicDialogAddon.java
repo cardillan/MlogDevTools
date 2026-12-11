@@ -98,7 +98,7 @@ public class LogicDialogAddon {
             MlogDevTools.err("Cannot access LogicDialog.globalsDialog", e);
         }
 
-        showVarsScreen = KeyBind.add(s("mlogdevtools-show-vars-screen"), KeyCode.s, s("mlogdevtools"));
+        showVarsScreen = KeyBind.add(s("mlogdevtools-show-vars-screen"), KeyCode.i, s("mlogdevtools"));
 
         GestureListener listener = new GestureListener() {
             @Override

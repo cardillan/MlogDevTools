@@ -31,7 +31,7 @@ Mlog Dev Tools allows inspecting processor and memory variables and building/uni
 * Processors: the enhanced **Vars** screen is available from the Logic Dialog screen as usual. Furthermore, it is possible to configure the processor configuration menu to include a button opening the Vars screen directly.
 * Memory blocks: a button to open the **Memory** screen is available on the configuration menu for memory blocks too.
 * All buildings and units:
-  * On desktop, it is possible to open the **Properties** (or **Vars**/**Memory**) screen by positioning the mouse cursor over a building or unit and pressing `s`. The actual key can be configured in Settings/Controls (Mlog Dev Tools section).
+  * On desktop, it is possible to open the **Properties** (or **Vars**/**Memory**) screen by positioning the mouse cursor over a building or unit and pressing `I`. The actual key can be configured in Settings/Controls (Mlog Dev Tools section).
   * On both desktop and mobile, the **Properties** screen can be opened by triple-tapping the building or unit, except switches.
 
 ## Vars screen
@@ -61,9 +61,9 @@ The screen contains a list of all properties of the block in real-time in a form
 
 ## Watch Window
 
-When at least one variable or value in the **Vars**/**Memory**/**Properties** screen has been added to the Watch window, the Watch window appears on the map as a small floating window. All variables selected for watching are displayed there. The window can be hidden/shown by pressing the `w` key (configurable in settings), and can be repositioned by dragging the indicated area on the left. The variables are shown in a fashion similar to the **Vars**/**Memory**/**Properties** screens.
+When at least one variable or value in the **Vars**/**Memory**/**Properties** screen has been added to the Watch window, the Watch window appears on the map as a small floating window. All variables selected for watching are displayed there. The window can be hidden/shown by pressing the `U` key (configurable in settings), and can be repositioned by dragging the indicated area on the left. The variables are shown in a fashion similar to the **Vars**/**Memory**/**Properties** screens.
 
-The block or unit displayed in the Watch window is identified by a unique id generated when its first variable is added to the Watch window. These ids are drawn over the blocks on the map as an overlay. It is possible to choose the overlay to be displayed in the settings, or by pressing the `o` key (configurable in settings) repeatedly.
+The block or unit displayed in the Watch window is identified by a unique id generated when its first variable is added to the Watch window. These ids are drawn over the blocks on the map as an overlay. It is possible to choose the overlay to be displayed in the settings, or by pressing the `O` key (configurable in settings) repeatedly.
 
 By clicking a variable in the Watch window, the **Vars**/**Memory**/**Properties** screen of the corresponding block or unit is opened.
 
@@ -136,7 +136,7 @@ It is possible to activate creating a snapshot when a breakpoint is hit or an as
 
 Some kinds of schematics, e.g. subframe logic, may depend on the update order of processors on the map. To assist with developing this kind of logic, the mod can draw the update order index over all processors on the map. Additionally, it may also enforce the default update ordering (i.e., the update ordering derived from processor positions on the map) during map updates.
 
-The display of the update order can be turned on or off using the `o` key (configurable in settings). Activating or deactivating the enforcement of default update ordering is possible in the mod settings and requires to reload the map to take effect.
+The display of the update order can be turned on or off using the `O` key (configurable in settings). Activating or deactivating the enforcement of default update ordering is possible in the mod settings and requires to reload the map to take effect.
 
 > [!WARNING]
 > Enforcing default update ordering changes the core behavior of the game. There's a possibility the performance or stability of the game will be negatively affected.
