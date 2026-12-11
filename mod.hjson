@@ -3,7 +3,7 @@ name: "mlog-assertions-8"
 subtitle: "Mlog development made easy",
 author: "cardillan"
 main: "cardillan.mlogassertions.MlogDevTools"
-version: 0.14.2
+version: 0.14.3
 minGameVersion: 160.5
 java: true
 hidden: true
@@ -15,7 +15,7 @@ Enhanced [[]accent]Vars[[]] screen: full precision values, sorting, filtering an
 
 [[]accent]Memory[[]]/[[]accent]Properties[[]] screen for inspecting contents of memory blocks or general blocks/units, using the same interface as the [[]accent]Vars[[]] screen.
 
-[[]accent]Watch window[[]] for displaying live variable/memory/property values on the map.
+[[]accent]Watch Window[[]] for displaying live variable/memory/property values on the map.
 
 Settings for overriding instruction limit, by up to 1000 instructions, to make space for additional debugging code.
 
