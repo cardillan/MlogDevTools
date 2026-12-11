@@ -105,6 +105,7 @@ public class WatchWindow {
         Events.on(EventType.ResetEvent.class, e -> {
             WatchVariables.counter = 0;
             instance.userHidden = false;
+            instance.rebuild();
         });
     }
 
@@ -331,9 +332,12 @@ public class WatchWindow {
         counter = 0f;
 
         int n = Math.min(entries.size, rows.size);
+        boolean update = false;
         for (int i = 0; i < n; i++) {
             rows.get(i).setValue(entries.get(i).update());
+            if (!isAlive(rows.get(i).object)) update = true;
         }
+        if (update) rebuild(); // Will take effect on the next frame
     }
 
     private void collectEntries(Senseable object, WatchVariables watchVariables) {
