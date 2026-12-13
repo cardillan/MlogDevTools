@@ -694,6 +694,8 @@ public class VarsDialog extends BaseDialog {
 
     private void editCommands() {
         BaseDialog dialog = new BaseDialog("@edit");
+        boolean importable = snapshots.view().live() &&
+                (snapshots.view().dataType() == EntityDataType.memory || snapshots.view().dataType() == EntityDataType.canvas);
         dialog.cont.pane(p -> {
             p.margin(10f);
             p.table(Tex.button, t -> {
@@ -737,7 +739,7 @@ public class VarsDialog extends BaseDialog {
                     dialog.hide();
                 }).marginLeft(12f).row();
 
-                if (snapshots.view().dataType() == EntityDataType.memory && snapshots.view().live()) {
+                if (importable) {
                     t.button(Core.bundle.get("mlogdevtools.vars.importvariables"), Icon.paste, style, () -> {
                         String text = Core.app.getClipboardText();
                         if (text == null || text.isEmpty()) {

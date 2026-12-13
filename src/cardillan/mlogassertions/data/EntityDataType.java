@@ -6,6 +6,7 @@ import org.jetbrains.annotations.NonNls;
 public enum EntityDataType {
     processor   (10000f, "variables"),
     memory      (550f,   "mlogdevtools.vars.memory"),
+    canvas      (550f,   "mlogdevtools.vars.canvas"),
     entity      (750f,   "mlogdevtools.vars.properties"),
     ;
 

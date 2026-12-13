@@ -14,6 +14,8 @@ import mindustry.gen.Groups;
 import mindustry.gen.Unit;
 import mindustry.logic.LVar;
 import mindustry.logic.Senseable;
+import mindustry.world.blocks.logic.CanvasBlock;
+import mindustry.world.blocks.logic.CanvasBlock.CanvasBuild;
 import mindustry.world.blocks.logic.LogicBlock.LogicBuild;
 import mindustry.world.blocks.logic.MemoryBlock;
 import mindustry.world.blocks.logic.MemoryBlock.MemoryBuild;
@@ -33,6 +35,7 @@ public class SnapshotManager {
 
     public static VariableValues liveView(Senseable entity) {
         return entity instanceof MemoryBuild build ? new MemoryVars(build) :
+                entity instanceof CanvasBuild build ? new CanvasVars(build) :
                 entity instanceof LogicBuild build && build.executor.counter != null ? new ProcessorVars(build) :
                         new SensorVars(entity);
     }
@@ -148,6 +151,7 @@ public class SnapshotManager {
     private static Snapshot create(Senseable entity, SnapshotType type, Seq<Snapshot> group, String name) {
         Snapshot snapshot =
                 entity instanceof MemoryBlock.MemoryBuild build ? MemorySnapshot.create(build, type, id, group, name) :
+                entity instanceof CanvasBlock.CanvasBuild build ? CanvasSnapshot.create(build, type, id, group, name) :
                 entity instanceof LogicBuild build ? ProcessorSnapshot.create(build, type, id, group, name) :
                 SensorSnapshot.create(entity, type, id, group, name);
 
